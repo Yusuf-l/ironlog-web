@@ -30,7 +30,7 @@ export function formatWeight(w: number | null | undefined): string {
 }
 
 export function dumbbellMultiplier(loadType: ExerciseLoadType, mode: DumbbellVolumeMode): number {
-  return loadType === 'DUMBBELL_SINGLE' && mode === 'DOUBLE_PER_DUMBBELL' ? 2.0 : 1.0;
+  return (loadType === 'DUMBBELL_SINGLE' || loadType === 'UNILATERAL') && mode === 'DOUBLE_PER_DUMBBELL' ? 2.0 : 1.0;
 }
 
 export interface SetVolumeResult {
@@ -167,7 +167,12 @@ export function formatSetSummary(set: ExerciseSet, loadType: ExerciseLoadType): 
     return `${bw} × ${reps}`;
   }
   const approx = set.isApproximate ? '~' : '';
-  const unit = loadType === 'DUMBBELL_SINGLE' ? 'kg/db' : 'kg';
+  const unit =
+    loadType === 'DUMBBELL_SINGLE'
+      ? 'kg/db'
+      : loadType === 'UNILATERAL'
+      ? 'kg/side'
+      : 'kg';
   if (set.weightKg !== null && set.reps !== null) return `${approx}${formatWeight(set.weightKg)} ${unit} × ${set.reps}`;
   if (set.weightKg !== null) return `${approx}${formatWeight(set.weightKg)} ${unit} (reps N/A)`;
   if (set.reps !== null) return `${set.reps} reps`;
@@ -723,4 +728,73 @@ export function computeExerciseProgressCharts(
   }
 
   return { sessions, weightPoints, oneRmPoints, volumePoints, repsPoints };
+}
+
+export interface RecentImprovement {
+  exerciseName: string;
+  workoutDateEpochDay: number;
+  summary: string;
+  deltaText: string;
+}
+
+export function computeRecentImprovements(
+  workouts: Workout[],
+  mode: DumbbellVolumeMode = 'SINGLE_AS_ENTERED',
+  limit = 6
+): RecentImprovement[] {
+  const completed = workouts
+    .filter((w) => w.status === 'COMPLETED')
+    .sort((a, b) => b.dateEpochDay - a.dateEpochDay || b.startedAtMillis - a.startedAtMillis);
+
+  const out: RecentImprovement[] = [];
+  const seen = new Set<string>();
+
+  for (let i = 0; i < completed.length && out.length < limit; i++) {
+    const currW = completed[i];
+    for (const currWe of currW.exercises) {
+      if (out.length >= limit || currWe.hasNoPerformanceRecord) continue;
+      const key =
+        currWe.exerciseId !== null
+          ? `id:${currWe.exerciseId}`
+          : `name:${normalizeExerciseName(currWe.exerciseNameSnapshot)}`;
+      if (seen.has(key)) continue;
+
+      let prevWe: WorkoutExercise | null = null;
+      let prevDate: number | null = null;
+      for (let j = i + 1; j < completed.length; j++) {
+        const match = completed[j].exercises.find(
+          (e) =>
+            (currWe.exerciseId !== null && e.exerciseId === currWe.exerciseId) ||
+            normalizeExerciseName(e.exerciseNameSnapshot) === normalizeExerciseName(currWe.exerciseNameSnapshot)
+        );
+        if (match && !match.hasNoPerformanceRecord) {
+          prevWe = match;
+          prevDate = completed[j].dateEpochDay;
+          break;
+        }
+      }
+      if (!prevWe || prevDate === null) continue;
+
+      const comp = compareExercisePerformance(currWe, prevWe, prevDate, [], mode);
+      if (comp.volumeDeltaKg !== null && comp.volumeDeltaKg > 0.5) {
+        seen.add(key);
+        const pct = comp.volumeDeltaPercent !== null ? ` (+${Math.round(comp.volumeDeltaPercent)}%)` : '';
+        out.push({
+          exerciseName: currWe.exerciseNameSnapshot,
+          workoutDateEpochDay: currW.dateEpochDay,
+          summary: `Volume up vs ${formatEpochDayShort(prevDate)}`,
+          deltaText: `+${formatWeight(comp.volumeDeltaKg)} kg${pct}`,
+        });
+      } else if (comp.repsDeltaTotal !== null && comp.repsDeltaTotal > 0) {
+        seen.add(key);
+        out.push({
+          exerciseName: currWe.exerciseNameSnapshot,
+          workoutDateEpochDay: currW.dateEpochDay,
+          summary: `Total reps up vs ${formatEpochDayShort(prevDate)}`,
+          deltaText: `+${comp.repsDeltaTotal} reps`,
+        });
+      }
+    }
+  }
+  return out;
 }

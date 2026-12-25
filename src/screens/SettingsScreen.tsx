@@ -229,7 +229,7 @@ export const SettingsScreen: React.FC<Props> = ({
 
         <div>
           <div className="text-xs font-medium text-slate-400 mb-1.5">
-            Single-Dumbbell Volume Calculation
+            Single-Dumbbell / Unilateral Volume Mode
           </div>
           <div className="grid grid-cols-2 gap-2">
             <button
@@ -388,7 +388,7 @@ export const SettingsScreen: React.FC<Props> = ({
 
       {/* App Footer */}
       <div className="text-center text-[11px] text-slate-500 pt-2">
-        IronLog PWA v1.3.0 · 100% Offline-First · Zero Cloud Tracking
+        IronLog PWA v1.4.0 · 100% Offline-First · Zero Cloud Tracking
       </div>
 
       {/* Restore Conflict Preview Modal */}

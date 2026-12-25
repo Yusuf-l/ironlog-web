@@ -1,10 +1,21 @@
 import React, { useMemo, useState } from 'react';
-import { ArrowRight, Award, Calendar, Dumbbell, Flame, Play, TrendingUp } from 'lucide-react';
+import {
+  ArrowRight,
+  Award,
+  Calendar,
+  ChevronDown,
+  ChevronUp,
+  Dumbbell,
+  Flame,
+  Play,
+  TrendingUp,
+} from 'lucide-react';
 import { BodyAnatomyMap } from '../components/BodyAnatomyMap';
 import { CategoryBadge } from '../components/MuscleBadges';
 import {
   DEFAULT_CYCLE,
   calculateWorkoutVolume,
+  computeRecentImprovements,
   computeWeeklyMuscleAnatomy,
   formatWeight,
   mondayBoundsFor,
@@ -40,6 +51,8 @@ export const HomeScreen: React.FC<Props> = ({
 }) => {
   const [periodMode, setPeriodMode] = useState<AnatomyPeriodMode>('WEEK');
   const [weekOffset, setWeekOffset] = useState(0);
+  const [showRecentPrs, setShowRecentPrs] = useState(true);
+  const [showRecentImprovements, setShowRecentImprovements] = useState(true);
 
   const cycle = useMemo(() => resolveWorkoutCycle(state.workouts), [state.workouts]);
   const completed = useMemo(
@@ -81,7 +94,11 @@ export const HomeScreen: React.FC<Props> = ({
   );
 
   const lastWorkout = completed[0] ?? null;
-  const recentPrs = state.personalRecords.slice(0, 4);
+  const recentPrs = state.personalRecords.slice(0, 6);
+  const recentImprovements = useMemo(
+    () => computeRecentImprovements(state.workouts, state.settings.dumbbellVolumeMode, 6),
+    [state.workouts, state.settings.dumbbellVolumeMode]
+  );
   const nextMeta = CATEGORY_META[cycle.nextRecommendedCategory];
 
   return (
@@ -285,39 +302,115 @@ export const HomeScreen: React.FC<Props> = ({
         </div>
       )}
 
-      {/* Recent Personal Records */}
+      {/* Collapsible Recent Personal Records */}
       <div className="rounded-2xl bg-slate-900 border border-slate-800 p-4">
-        <div className="flex items-center gap-2 mb-2.5">
-          <Award className="w-4 h-4 text-amber-400" />
-          <h2 className="text-sm font-bold text-white">Recent Personal Records</h2>
-        </div>
-        {recentPrs.length === 0 ? (
-          <div className="text-xs text-slate-400 flex items-center gap-2 py-1">
-            <TrendingUp className="w-4 h-4 text-slate-500 shrink-0" />
-            Complete your first workout to start tracking Max Weight, Reps, Set Volume &amp; Est. 1RM records.
+        <button
+          type="button"
+          onClick={() => setShowRecentPrs((v) => !v)}
+          className="w-full flex items-center justify-between gap-2 text-left"
+        >
+          <div className="flex items-center gap-2">
+            <Award className="w-4 h-4 text-amber-400" />
+            <h2 className="text-sm font-bold text-white">Recent Personal Records</h2>
+            {recentPrs.length > 0 && (
+              <span className="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-amber-500/15 text-amber-300 tabular-nums">
+                {recentPrs.length}
+              </span>
+            )}
           </div>
-        ) : (
-          <div className="space-y-2">
-            {recentPrs.map((pr) => (
-              <div
-                key={pr.id}
-                className="flex items-center justify-between gap-2 rounded-xl bg-slate-950/75 border border-slate-800/80 px-3 py-2"
-              >
-                <div className="min-w-0">
-                  <div className="text-xs font-semibold text-white truncate">
-                    {pr.exerciseNameSnapshot}
-                  </div>
-                  <div className="text-[11px] text-slate-400">
-                    {PR_TYPE_LABEL[pr.recordType]} · {formatEpochDayShort(pr.achievedDateEpochDay)}
-                  </div>
-                </div>
-                <div className="text-sm font-bold text-amber-400 tabular-nums shrink-0">
-                  {pr.recordType === 'MAX_REPS'
-                    ? `${Math.round(pr.value)} reps`
-                    : `${formatWeight(pr.value)} kg`}
-                </div>
+          {showRecentPrs ? (
+            <ChevronUp className="w-4 h-4 text-slate-400" />
+          ) : (
+            <ChevronDown className="w-4 h-4 text-slate-400" />
+          )}
+        </button>
+
+        {showRecentPrs && (
+          <div className="mt-2.5">
+            {recentPrs.length === 0 ? (
+              <div className="text-xs text-slate-400 flex items-center gap-2 py-1">
+                <TrendingUp className="w-4 h-4 text-slate-500 shrink-0" />
+                Complete your first workout to start tracking Max Weight, Reps, Set Volume &amp; Est. 1RM records.
               </div>
-            ))}
+            ) : (
+              <div className="space-y-2">
+                {recentPrs.map((pr) => (
+                  <div
+                    key={pr.id}
+                    className="flex items-center justify-between gap-2 rounded-xl bg-slate-950/75 border border-slate-800/80 px-3 py-2"
+                  >
+                    <div className="min-w-0">
+                      <div className="text-xs font-semibold text-white truncate">
+                        {pr.exerciseNameSnapshot}
+                      </div>
+                      <div className="text-[11px] text-slate-400">
+                        {PR_TYPE_LABEL[pr.recordType]} · {formatEpochDayShort(pr.achievedDateEpochDay)}
+                      </div>
+                    </div>
+                    <div className="text-sm font-bold text-amber-400 tabular-nums shrink-0">
+                      {pr.recordType === 'MAX_REPS'
+                        ? `${Math.round(pr.value)} reps`
+                        : `${formatWeight(pr.value)} kg`}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+
+      {/* Collapsible Recent Performance Improvements */}
+      <div className="rounded-2xl bg-slate-900 border border-slate-800 p-4">
+        <button
+          type="button"
+          onClick={() => setShowRecentImprovements((v) => !v)}
+          className="w-full flex items-center justify-between gap-2 text-left"
+        >
+          <div className="flex items-center gap-2">
+            <TrendingUp className="w-4 h-4 text-emerald-400" />
+            <h2 className="text-sm font-bold text-white">Recent Performance Improvements</h2>
+            {recentImprovements.length > 0 && (
+              <span className="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-emerald-500/15 text-emerald-300 tabular-nums">
+                {recentImprovements.length}
+              </span>
+            )}
+          </div>
+          {showRecentImprovements ? (
+            <ChevronUp className="w-4 h-4 text-slate-400" />
+          ) : (
+            <ChevronDown className="w-4 h-4 text-slate-400" />
+          )}
+        </button>
+
+        {showRecentImprovements && (
+          <div className="mt-2.5">
+            {recentImprovements.length === 0 ? (
+              <div className="text-xs text-slate-400 py-1">
+                Log your next Push or Pull session to automatically highlight exercise-by-exercise improvements here.
+              </div>
+            ) : (
+              <div className="space-y-2">
+                {recentImprovements.map((imp, idx) => (
+                  <div
+                    key={`${imp.exerciseName}-${idx}`}
+                    className="flex items-center justify-between gap-2 rounded-xl bg-slate-950/75 border border-emerald-500/25 px-3 py-2"
+                  >
+                    <div className="min-w-0">
+                      <div className="text-xs font-semibold text-white truncate">
+                        {imp.exerciseName}
+                      </div>
+                      <div className="text-[11px] text-slate-400">
+                        {imp.summary} · {formatEpochDayShort(imp.workoutDateEpochDay)}
+                      </div>
+                    </div>
+                    <div className="text-xs font-bold text-emerald-400 tabular-nums shrink-0">
+                      {imp.deltaText}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         )}
       </div>

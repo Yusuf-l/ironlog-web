@@ -14,7 +14,9 @@ import {
   calculateSetVolume,
   compareExercisePerformance,
   computeAllPersonalRecords,
+  computeRecentImprovements,
   computeWeeklyMuscleAnatomy,
+  formatSetSummary,
   resolveWorkoutCycle,
 } from './engines';
 import { ExerciseSet, Workout, WorkoutExercise, dateToEpochDay } from '../types/models';
@@ -74,11 +76,14 @@ function makeWorkout(overrides: Partial<Workout> = {}): Workout {
 }
 
 describe('IronLog PWA clean initial state', () => {
-  it('starts with 35 exercises and ZERO seeded workouts', () => {
+  it('starts with 37 exercises (including Biceps Curl Machine & Cable Biceps Curl) and ZERO seeded workouts', () => {
     const initial = createInitialEmptyState();
-    expect(initial.exercises.length).toBeGreaterThanOrEqual(35);
+    expect(initial.exercises.length).toBeGreaterThanOrEqual(37);
+    expect(initial.exercises.some((e) => e.name === 'Biceps Curl Machine')).toBe(true);
+    expect(initial.exercises.some((e) => e.name === 'Cable Biceps Curl')).toBe(true);
     expect(initial.workouts).toHaveLength(0);
     expect(initial.personalRecords).toHaveLength(0);
+    expect(initial.workoutPlans).toHaveLength(0);
   });
 });
 
@@ -114,10 +119,31 @@ describe('Volume, Drop Sets, Bodyweight & Incomplete records', () => {
     expect(calculateExerciseVolume(we)).toBeNull();
   });
 
-  it('respects Single Dumbbell 1x vs 2x volume mode', () => {
+  it('respects Single Dumbbell & Unilateral 1x vs 2x volume mode and formats kg/side', () => {
     const s = makeSet({ weightKg: 17.5, reps: 10 });
     expect(calculateSetVolume(s, 'DUMBBELL_SINGLE', 'SINGLE_AS_ENTERED').weightedVolumeKg).toBe(175);
     expect(calculateSetVolume(s, 'DUMBBELL_SINGLE', 'DOUBLE_PER_DUMBBELL').weightedVolumeKg).toBe(350);
+    expect(calculateSetVolume(s, 'UNILATERAL', 'SINGLE_AS_ENTERED').weightedVolumeKg).toBe(175);
+    expect(calculateSetVolume(s, 'UNILATERAL', 'DOUBLE_PER_DUMBBELL').weightedVolumeKg).toBe(350);
+    expect(formatSetSummary(s, 'UNILATERAL')).toBe('17.5 kg/side × 10');
+  });
+
+  it('computes recent performance improvements across consecutive workouts', () => {
+    const mon = dateToEpochDay(new Date(Date.UTC(2026, 4, 4)));
+    const w1 = makeWorkout({
+      id: 1,
+      dateEpochDay: mon,
+      exercises: [makeWe({ workoutId: 1, sets: [makeSet({ weightKg: 40, reps: 10 })] })],
+    });
+    const w2 = makeWorkout({
+      id: 2,
+      dateEpochDay: mon + 3,
+      exercises: [makeWe({ workoutId: 2, sets: [makeSet({ weightKg: 45, reps: 10 })] })],
+    });
+    const imps = computeRecentImprovements([w1, w2]);
+    expect(imps).toHaveLength(1);
+    expect(imps[0].exerciseName).toBe('Chest Press');
+    expect(imps[0].deltaText).toContain('+50 kg');
   });
 
   it('computes Epley 1RM accurately', () => {

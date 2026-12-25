@@ -126,6 +126,22 @@ export const BUILT_IN_EXERCISES: BuiltInExerciseSpec[] = [
     category: 'PULL',
     loadType: 'DUMBBELL_SINGLE',
   },
+  {
+    name: 'Biceps Curl Machine',
+    muscleGroup: 'BICEPS',
+    primaryMuscles: ['BICEPS'],
+    secondaryMuscles: ['BRACHIALIS', 'FOREARMS'],
+    equipment: 'MACHINE',
+    category: 'PULL',
+  },
+  {
+    name: 'Cable Biceps Curl',
+    muscleGroup: 'BICEPS',
+    primaryMuscles: ['BICEPS'],
+    secondaryMuscles: ['BRACHIALIS', 'FOREARMS'],
+    equipment: 'CABLE',
+    category: 'PULL',
+  },
 
   // PUSH (13)
   {

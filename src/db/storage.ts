@@ -1,5 +1,5 @@
 import { buildInitialExercises } from '../data/exerciseCatalog';
-import { IronLogState, UserSettings } from '../types/models';
+import { IronLogState, UserSettings, normalizeExerciseName } from '../types/models';
 
 const DB_NAME = 'ironlog_pwa_db';
 const DB_VERSION = 1;
@@ -26,8 +26,41 @@ export function createInitialEmptyState(): IronLogState {
     exercises,
     workouts: [],
     personalRecords: [],
+    workoutPlans: [],
     settings: createDefaultSettings(),
     nextId: exercises.length + 100,
+  };
+}
+
+function hydrateWithCatalogUpdates(stored: IronLogState): IronLogState {
+  const base = createInitialEmptyState();
+  const exercises = [...stored.exercises];
+  const existingKeys = new Set(
+    exercises.map((e) => `${normalizeExerciseName(e.name)}|${e.category}`)
+  );
+  let nextId = Math.max(
+    stored.nextId ?? 0,
+    ...exercises.map((e) => e.id + 1),
+    ...(stored.workouts ?? []).map((w) => w.id + 1),
+    ...(stored.workoutPlans ?? []).map((p) => p.id + 1),
+    200
+  );
+
+  for (const builtIn of base.exercises) {
+    const key = `${normalizeExerciseName(builtIn.name)}|${builtIn.category}`;
+    if (!existingKeys.has(key)) {
+      exercises.push({ ...builtIn, id: nextId++ });
+      existingKeys.add(key);
+    }
+  }
+
+  return {
+    ...base,
+    ...stored,
+    exercises,
+    workoutPlans: Array.isArray(stored.workoutPlans) ? stored.workoutPlans : [],
+    settings: { ...createDefaultSettings(), ...(stored.settings ?? {}) },
+    nextId,
   };
 }
 
@@ -37,11 +70,7 @@ export function loadLocalStorageStateSync(): IronLogState | null {
     if (!raw) return null;
     const parsed = JSON.parse(raw) as IronLogState;
     if (parsed && Array.isArray(parsed.exercises) && Array.isArray(parsed.workouts)) {
-      return {
-        ...createInitialEmptyState(),
-        ...parsed,
-        settings: { ...createDefaultSettings(), ...(parsed.settings ?? {}) },
-      };
+      return hydrateWithCatalogUpdates(parsed);
     }
   } catch {
     // Ignore corrupt or blocked localStorage
@@ -123,11 +152,7 @@ export async function loadIronLogState(): Promise<IronLogState> {
       req.onerror = () => reject(req.error);
     });
     if (stored && Array.isArray(stored.exercises) && Array.isArray(stored.workouts)) {
-      return {
-        ...createInitialEmptyState(),
-        ...stored,
-        settings: { ...createDefaultSettings(), ...(stored.settings ?? {}) },
-      };
+      return hydrateWithCatalogUpdates(stored);
     }
   } catch {
     // Fall back to localStorage

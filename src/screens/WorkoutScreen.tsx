@@ -1,13 +1,16 @@
 import React, { useMemo, useState } from 'react';
 import {
   ArrowDown,
+  ArrowLeft,
   ArrowUp,
   Award,
   Check,
+  ClipboardList,
   Copy,
   History,
   Layers,
   Minus,
+  Pencil,
   Play,
   Plus,
   Trash2,
@@ -15,6 +18,7 @@ import {
 import { DropSetModal } from '../components/DropSetModal';
 import { ExercisePickerModal } from '../components/ExercisePickerModal';
 import { CategoryBadge, MuscleTagRow } from '../components/MuscleBadges';
+import { WorkoutPlanModal } from '../components/WorkoutPlanModal';
 import {
   compareExercisePerformance,
   formatSetSummary,
@@ -36,14 +40,22 @@ import {
   Workout,
   WorkoutCategory,
   WorkoutExercise,
+  WorkoutPlan,
   formatEpochDay,
 } from '../types/models';
 
 interface Props {
   state: IronLogState;
   activeWorkoutId: number | null;
+  showLauncher: boolean;
+  onSetShowLauncher: (show: boolean) => void;
   onSelectActiveWorkout: (id: number | null) => void;
   onStartWorkout: (cat: WorkoutCategory, prefill: boolean) => number;
+  onStartWorkoutFromPlan: (plan: WorkoutPlan) => number;
+  onCreateWorkoutPlan: (input: { name: string; category: WorkoutCategory; exerciseIds: number[]; notes?: string }) => void;
+  onUpdateWorkoutPlan: (plan: WorkoutPlan) => void;
+  onDeleteWorkoutPlan: (planId: number) => void;
+  onDeleteWorkout: (workoutId: number) => void;
   findPreviousExerciseRecord: (
     s: IronLogState,
     exerciseId: number | null,
@@ -91,22 +103,34 @@ interface Props {
 }
 
 export const WorkoutScreen: React.FC<Props> = (props) => {
-  const { state, activeWorkoutId } = props;
+  const { state, activeWorkoutId, showLauncher } = props;
   const [prefill, setPrefill] = useState(true);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [dropModal, setDropModal] = useState<{ weId: number; set: ExerciseSet } | null>(null);
+  const [planModalOpen, setPlanModalOpen] = useState(false);
+  const [editingPlan, setEditingPlan] = useState<WorkoutPlan | null>(null);
+  const [confirmDiscardId, setConfirmDiscardId] = useState<number | null>(null);
 
   const cycle = useMemo(() => resolveWorkoutCycle(state.workouts), [state.workouts]);
 
+  const inProgressWorkout = useMemo(
+    () => state.workouts.find((w) => w.status === 'IN_PROGRESS') ?? null,
+    [state.workouts]
+  );
+
   const workout: Workout | null = useMemo(() => {
+    if (showLauncher) return null;
     if (activeWorkoutId !== null) {
       const match = state.workouts.find((w) => w.id === activeWorkoutId);
       if (match) return match;
     }
-    return state.workouts.find((w) => w.status === 'IN_PROGRESS') ?? null;
-  }, [state.workouts, activeWorkoutId]);
+    return inProgressWorkout;
+  }, [state.workouts, activeWorkoutId, inProgressWorkout, showLauncher]);
 
   if (!workout) {
+    const plans = state.workoutPlans ?? [];
+    const exById = new Map(state.exercises.map((e) => [e.id, e]));
+
     return (
       <div className="space-y-4 pb-6">
         <div className="pt-1">
@@ -121,6 +145,46 @@ export const WorkoutScreen: React.FC<Props> = (props) => {
             </span>
           </p>
         </div>
+
+        {/* Continue paused/in-progress workout */}
+        {inProgressWorkout && (
+          <div className="rounded-2xl bg-emerald-500/12 border border-emerald-500/45 p-4 space-y-3 shadow-lg">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <CategoryBadge category={inProgressWorkout.category} compact />
+                <span className="text-xs font-bold text-emerald-300 uppercase tracking-wider">
+                  In Progress
+                </span>
+              </div>
+              <button
+                onClick={() => setConfirmDiscardId(inProgressWorkout.id)}
+                className="p-1.5 rounded-lg text-slate-400 hover:text-rose-400 hover:bg-slate-900/60"
+                aria-label="Discard active workout"
+              >
+                <Trash2 className="w-4 h-4" />
+              </button>
+            </div>
+            <div>
+              <div className="text-base font-extrabold text-white">
+                {CATEGORY_META[inProgressWorkout.category].label} Session Paused
+              </div>
+              <div className="text-xs text-slate-300 mt-0.5 tabular-nums">
+                {inProgressWorkout.exercises.length} exercises ·{' '}
+                {inProgressWorkout.exercises.reduce((a, e) => a + e.sets.length, 0)} sets logged ·{' '}
+                {formatEpochDay(inProgressWorkout.dateEpochDay)}
+              </div>
+            </div>
+            <button
+              onClick={() => {
+                props.onSelectActiveWorkout(inProgressWorkout.id);
+                props.onSetShowLauncher(false);
+              }}
+              className="w-full py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 active:scale-[0.98] text-slate-950 font-bold text-sm flex items-center justify-center gap-2 shadow-lg shadow-emerald-500/20"
+            >
+              <Play className="w-4 h-4 fill-current" /> Continue Workout
+            </button>
+          </div>
+        )}
 
         <label className="flex items-center justify-between rounded-2xl bg-slate-900 border border-slate-800 px-4 py-3 cursor-pointer">
           <div>
@@ -147,6 +211,7 @@ export const WorkoutScreen: React.FC<Props> = (props) => {
                 onClick={() => {
                   const id = props.onStartWorkout(cat, prefill);
                   props.onSelectActiveWorkout(id);
+                  props.onSetShowLauncher(false);
                 }}
                 className={`w-full rounded-2xl p-4 border text-left flex items-center justify-between gap-3 active:scale-[0.99] transition ${
                   isRec
@@ -175,6 +240,130 @@ export const WorkoutScreen: React.FC<Props> = (props) => {
             );
           })}
         </div>
+
+        {/* Custom Workout Plans */}
+        <div className="pt-2 space-y-2.5">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <ClipboardList className="w-4 h-4 text-sky-400" />
+              <h2 className="text-sm font-bold text-white">Workout Plans</h2>
+            </div>
+            <button
+              onClick={() => {
+                setEditingPlan(null);
+                setPlanModalOpen(true);
+              }}
+              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/40 text-sky-300 text-xs font-bold"
+            >
+              <Plus className="w-3.5 h-3.5" /> Create Workout Plan
+            </button>
+          </div>
+
+          {plans.length === 0 ? (
+            <div className="rounded-2xl bg-slate-900/80 border border-dashed border-slate-800 p-4 text-xs text-slate-400 text-center">
+              Build reusable workout routines (e.g. Heavy Push, Arms &amp; Back) and start them in one tap.
+            </div>
+          ) : (
+            <div className="space-y-2.5">
+              {plans.map((plan) => (
+                <div
+                  key={plan.id}
+                  className="rounded-2xl bg-slate-900 border border-slate-800 p-3.5 space-y-2.5"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2">
+                        <span className="text-sm font-bold text-white truncate">{plan.name}</span>
+                        <CategoryBadge category={plan.category} compact />
+                      </div>
+                      <div className="text-xs text-slate-400 mt-0.5 truncate">
+                        {plan.exerciseIds
+                          .map((id) => exById.get(id)?.name)
+                          .filter(Boolean)
+                          .join(' · ') || `${plan.exerciseIds.length} exercises`}
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-1 shrink-0">
+                      <button
+                        onClick={() => {
+                          setEditingPlan(plan);
+                          setPlanModalOpen(true);
+                        }}
+                        className="p-1.5 rounded-lg text-slate-400 hover:text-sky-300 hover:bg-slate-800"
+                        aria-label="Edit plan"
+                      >
+                        <Pencil className="w-4 h-4" />
+                      </button>
+                      <button
+                        onClick={() => props.onDeleteWorkoutPlan(plan.id)}
+                        className="p-1.5 rounded-lg text-slate-500 hover:text-rose-400 hover:bg-slate-800"
+                        aria-label="Delete plan"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
+                  </div>
+                  <button
+                    onClick={() => {
+                      const id = props.onStartWorkoutFromPlan(plan);
+                      props.onSelectActiveWorkout(id);
+                      props.onSetShowLauncher(false);
+                    }}
+                    className="w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-sky-300 font-bold text-xs flex items-center justify-center gap-1.5"
+                  >
+                    <Play className="w-3.5 h-3.5 fill-current" /> Start Plan ({plan.exerciseIds.length} exercises)
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        <WorkoutPlanModal
+          open={planModalOpen}
+          editingPlan={editingPlan}
+          exercises={state.exercises}
+          onClose={() => {
+            setPlanModalOpen(false);
+            setEditingPlan(null);
+          }}
+          onSave={(input) => {
+            if (editingPlan) {
+              props.onUpdateWorkoutPlan({ ...editingPlan, ...input });
+            } else {
+              props.onCreateWorkoutPlan(input);
+            }
+          }}
+        />
+
+        {confirmDiscardId !== null && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4">
+            <div className="w-full max-w-sm rounded-2xl bg-slate-900 border border-slate-700 p-5 space-y-4">
+              <h3 className="text-base font-bold text-white">Discard active workout?</h3>
+              <p className="text-xs text-slate-400">
+                This permanently deletes this unfinished session and its sets.
+              </p>
+              <div className="flex gap-2">
+                <button
+                  onClick={() => setConfirmDiscardId(null)}
+                  className="flex-1 py-2.5 rounded-xl bg-slate-800 text-slate-200 font-semibold text-sm"
+                >
+                  Cancel
+                </button>
+                <button
+                  onClick={() => {
+                    props.onDeleteWorkout(confirmDiscardId);
+                    props.onSelectActiveWorkout(null);
+                    setConfirmDiscardId(null);
+                  }}
+                  className="flex-1 py-2.5 rounded-xl bg-rose-500 text-white font-bold text-sm"
+                >
+                  Discard
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     );
   }
@@ -184,29 +373,44 @@ export const WorkoutScreen: React.FC<Props> = (props) => {
 
   return (
     <div className="space-y-4 pb-8">
-      {/* Sticky workout header */}
+      {/* Sticky workout header with Back/Exit (Pause) button */}
       <div className="sticky top-0 z-20 -mx-4 px-4 py-3 bg-[#0B0E14]/92 backdrop-blur-md border-b border-slate-800/80 flex items-center justify-between gap-2">
-        <div className="min-w-0">
-          <div className="flex items-center gap-2">
-            <CategoryBadge category={workout.category} compact />
-            <span className="text-xs text-slate-400 tabular-nums">
-              {formatEpochDay(workout.dateEpochDay)}
-            </span>
-          </div>
-          <div className="text-xs text-slate-400 mt-0.5">
-            {isEditingHistory ? 'Editing Historical Session' : 'Live Gym Logger'} ·{' '}
-            {workout.exercises.length} exercises
+        <div className="flex items-center gap-2 min-w-0">
+          <button
+            onClick={() => {
+              if (isEditingHistory) {
+                props.onSelectActiveWorkout(null);
+              }
+              props.onSetShowLauncher(true);
+            }}
+            className="p-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-200 shrink-0"
+            title={isEditingHistory ? 'Back' : 'Exit & keep workout paused'}
+            aria-label="Back to workout menu"
+          >
+            <ArrowLeft className="w-4 h-4" />
+          </button>
+          <div className="min-w-0">
+            <div className="flex items-center gap-2">
+              <CategoryBadge category={workout.category} compact />
+              <span className="text-xs text-slate-400 tabular-nums truncate">
+                {formatEpochDay(workout.dateEpochDay)}
+              </span>
+            </div>
+            <div className="text-xs text-slate-400 mt-0.5 truncate">
+              {isEditingHistory ? 'Editing History' : 'Live Logger'} · {workout.exercises.length} exercises
+            </div>
           </div>
         </div>
         <button
           onClick={() => {
             props.onFinishWorkout(workout.id);
             props.onSelectActiveWorkout(null);
+            props.onSetShowLauncher(true);
           }}
           className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 active:scale-[0.98] text-slate-950 font-bold text-sm shrink-0 shadow-lg shadow-emerald-500/20"
         >
           <Check className="w-4 h-4 stroke-[2.8]" />
-          {isEditingHistory ? 'Save Changes' : 'Finish'}
+          {isEditingHistory ? 'Save' : 'Finish'}
         </button>
       </div>
 
@@ -266,6 +470,7 @@ export const WorkoutScreen: React.FC<Props> = (props) => {
                   </div>
                   <div className="text-[11px] text-slate-400 mt-0.5">
                     {EQUIPMENT_LABEL[we.equipmentSnapshot]}
+                    {we.loadTypeSnapshot === 'UNILATERAL' && ' · Single Arm (L/R)'}
                     {we.loadTypeSnapshot === 'DUMBBELL_SINGLE' && ' · Single DB'}
                     {we.loadTypeSnapshot === 'DUMBBELL_COMBINED' && ' · Combined DBs'}
                     {we.loadTypeSnapshot === 'BODYWEIGHT' && ' · Bodyweight'}
@@ -306,9 +511,9 @@ export const WorkoutScreen: React.FC<Props> = (props) => {
                 </div>
               </div>
 
-              {/* Quick options row: Dumbbell 1DB/2DB + No Record toggle */}
+              {/* Quick options row: Execution Mode (Single-Arm vs Both-Arms / 1DB vs 2DB) + No Record toggle */}
               <div className="flex flex-wrap items-center gap-2">
-                {isDb && (
+                {isDb ? (
                   <button
                     onClick={() =>
                       props.onUpdateExerciseMeta(workout.id, we.id, {
@@ -321,10 +526,28 @@ export const WorkoutScreen: React.FC<Props> = (props) => {
                     className="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-800 text-sky-300 border border-slate-700"
                   >
                     {we.loadTypeSnapshot === 'DUMBBELL_SINGLE'
-                      ? 'Weight: 1 Dumbbell (tap to switch)'
-                      : 'Weight: Combined 2 DBs (tap to switch)'}
+                      ? '1 Dumbbell (tap to switch)'
+                      : 'Combined 2 DBs (tap to switch)'}
                   </button>
-                )}
+                ) : !isBw ? (
+                  <button
+                    onClick={() =>
+                      props.onUpdateExerciseMeta(workout.id, we.id, {
+                        loadTypeSnapshot:
+                          we.loadTypeSnapshot === 'UNILATERAL' ? 'STANDARD' : 'UNILATERAL',
+                      })
+                    }
+                    className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition ${
+                      we.loadTypeSnapshot === 'UNILATERAL'
+                        ? 'bg-violet-500/20 border-violet-400/50 text-violet-200'
+                        : 'bg-slate-800 border-slate-700 text-sky-300'
+                    }`}
+                  >
+                    {we.loadTypeSnapshot === 'UNILATERAL'
+                      ? 'Single Arm / L·R (tap: Both Arms)'
+                      : 'Both Arms (tap: Single Arm L·R)'}
+                  </button>
+                ) : null}
                 <button
                   onClick={() =>
                     props.onUpdateExerciseMeta(workout.id, we.id, {
@@ -540,6 +763,8 @@ export const WorkoutScreen: React.FC<Props> = (props) => {
                                 ? '+Extra Weight (kg)'
                                 : we.loadTypeSnapshot === 'DUMBBELL_SINGLE'
                                 ? 'Weight (kg / db)'
+                                : we.loadTypeSnapshot === 'UNILATERAL'
+                                ? 'Weight (kg / side)'
                                 : 'Weight (kg)'}
                             </div>
                             <div className="flex items-center gap-1">

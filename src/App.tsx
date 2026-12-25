@@ -15,6 +15,7 @@ export default function App() {
   const store = useIronLogStore();
   const [tab, setTab] = useState<NavTab>('HOME');
   const [activeWorkoutId, setActiveWorkoutId] = useState<number | null>(null);
+  const [showWorkoutLauncher, setShowWorkoutLauncher] = useState(false);
 
   const bgClass = store.state.settings.useAmoledBlack ? 'bg-black' : 'bg-[#0B0E14]';
   const hasInProgress = store.state.workouts.some((w) => w.status === 'IN_PROGRESS');
@@ -22,11 +23,13 @@ export default function App() {
   const handleStartFromHome = (cat: WorkoutCategory, prefill: boolean) => {
     const id = store.startWorkout(cat, prefill);
     setActiveWorkoutId(id);
+    setShowWorkoutLauncher(false);
     setTab('WORKOUT');
   };
 
   const handleEditWorkout = (workoutId: number) => {
     setActiveWorkoutId(workoutId);
+    setShowWorkoutLauncher(false);
     setTab('WORKOUT');
   };
 
@@ -60,6 +63,7 @@ export default function App() {
                 onStartWorkout={handleStartFromHome}
                 onResumeWorkout={(id) => {
                   setActiveWorkoutId(id);
+                  setShowWorkoutLauncher(false);
                   setTab('WORKOUT');
                 }}
                 onOpenProgressAnatomy={() => setTab('PROGRESS')}
@@ -71,8 +75,15 @@ export default function App() {
               <WorkoutScreen
                 state={store.state}
                 activeWorkoutId={activeWorkoutId}
+                showLauncher={showWorkoutLauncher}
+                onSetShowLauncher={setShowWorkoutLauncher}
                 onSelectActiveWorkout={setActiveWorkoutId}
                 onStartWorkout={store.startWorkout}
+                onStartWorkoutFromPlan={store.startWorkoutFromPlan}
+                onCreateWorkoutPlan={store.createWorkoutPlan}
+                onUpdateWorkoutPlan={store.updateWorkoutPlan}
+                onDeleteWorkoutPlan={store.deleteWorkoutPlan}
+                onDeleteWorkout={store.deleteWorkout}
                 findPreviousExerciseRecord={store.findPreviousExerciseRecord}
                 onAddExercise={store.addExerciseToWorkout}
                 onCreateExercise={store.createExercise}

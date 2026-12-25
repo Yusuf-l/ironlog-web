@@ -27,6 +27,7 @@ import {
   UserSettings,
   Workout,
   WorkoutExercise,
+  WorkoutPlan,
   formatEpochDay,
   formatEpochDayIso,
   normalizeExerciseName,
@@ -42,6 +43,7 @@ export interface AndroidCompatibleBackupPayload {
   exerciseSets: Omit<ExerciseSet, 'stages'>[];
   dropSetStages: DropSetStage[];
   personalRecords: PersonalRecord[];
+  workoutPlans?: WorkoutPlan[];
   settings: UserSettings;
 }
 
@@ -87,7 +89,7 @@ export function buildBackupPayload(
 
   return {
     schemaVersion: 2,
-    appVersion: '1.3.0-pwa',
+    appVersion: '1.4.0-pwa',
     exportedAtIso: new Date().toISOString(),
     exercises: state.exercises,
     workouts: flatWorkouts,
@@ -95,6 +97,7 @@ export function buildBackupPayload(
     exerciseSets: flatSets,
     dropSetStages: flatStages,
     personalRecords: state.personalRecords.filter((pr) => pr.workoutId === null || wIds.has(pr.workoutId)),
+    workoutPlans: state.workoutPlans ?? [],
     settings: state.settings,
   };
 }
@@ -262,12 +265,36 @@ export function applyBackupRestore(
       ? { ...current.settings, ...payload.settings, id: 1, isSeedInitialized: true }
       : current.settings;
 
+  const nextPlans: WorkoutPlan[] =
+    policy === 'REPLACE_ALL'
+      ? (payload.workoutPlans ?? []).map((p) => ({
+          ...p,
+          id: alloc(),
+          exerciseIds: p.exerciseIds.map((eid) => exIdMap.get(eid) ?? eid),
+        }))
+      : [
+          ...(current.workoutPlans ?? []),
+          ...(payload.workoutPlans ?? [])
+            .filter(
+              (p) =>
+                !(current.workoutPlans ?? []).some(
+                  (ep) => ep.name.trim().toLowerCase() === p.name.trim().toLowerCase()
+                )
+            )
+            .map((p) => ({
+              ...p,
+              id: alloc(),
+              exerciseIds: p.exerciseIds.map((eid) => exIdMap.get(eid) ?? eid),
+            })),
+        ];
+
   const prs = computeAllPersonalRecords(workouts, nextSettings.dumbbellVolumeMode);
   return {
     nextState: {
       exercises,
       workouts,
       personalRecords: prs,
+      workoutPlans: nextPlans,
       settings: nextSettings,
       nextId: idCounter,
     },

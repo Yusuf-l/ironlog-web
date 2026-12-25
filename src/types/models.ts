@@ -47,6 +47,7 @@ export type EquipmentType =
 
 export type ExerciseLoadType =
   | 'STANDARD'
+  | 'UNILATERAL'
   | 'DUMBBELL_SINGLE'
   | 'DUMBBELL_COMBINED'
   | 'BODYWEIGHT';
@@ -155,10 +156,21 @@ export interface UserSettings {
   useAmoledBlack: boolean;
 }
 
+export interface WorkoutPlan {
+  id: number;
+  name: string;
+  category: WorkoutCategory;
+  exerciseIds: number[];
+  notes: string;
+  createdAt: number;
+  updatedAt: number;
+}
+
 export interface IronLogState {
   exercises: Exercise[];
   workouts: Workout[];
   personalRecords: PersonalRecord[];
+  workoutPlans: WorkoutPlan[];
   settings: UserSettings;
   nextId: number;
 }
@@ -201,7 +213,8 @@ export const EQUIPMENT_LABEL: Record<EquipmentType, string> = {
 };
 
 export const LOAD_TYPE_META: Record<ExerciseLoadType, { label: string; short: string }> = {
-  STANDARD: { label: 'Standard Weight', short: 'kg' },
+  STANDARD: { label: 'Standard (Both Sides)', short: 'kg' },
+  UNILATERAL: { label: 'Single Arm / Unilateral (L/R)', short: 'kg/side' },
   DUMBBELL_SINGLE: { label: 'Single Dumbbell', short: 'kg/db' },
   DUMBBELL_COMBINED: { label: 'Combined Dumbbells', short: 'kg total' },
   BODYWEIGHT: { label: 'Bodyweight', short: 'BW' },
@@ -267,6 +280,7 @@ export const ALL_EQUIPMENT: EquipmentType[] = [
 ];
 export const ALL_LOAD_TYPES: ExerciseLoadType[] = [
   'STANDARD',
+  'UNILATERAL',
   'DUMBBELL_SINGLE',
   'DUMBBELL_COMBINED',
   'BODYWEIGHT',

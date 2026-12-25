@@ -24,6 +24,7 @@ import {
   Workout,
   WorkoutCategory,
   WorkoutExercise,
+  WorkoutPlan,
   defaultMusclesForGroup,
   normalizeExerciseName,
   todayEpochDay,
@@ -93,6 +94,132 @@ export function useIronLogStore() {
       return null;
     },
     []
+  );
+
+  const startWorkoutFromPlan = useCallback(
+    (plan: WorkoutPlan): number => {
+      let createdId = 0;
+      commit((prev) => {
+        let nextId = prev.nextId;
+        const now = Date.now();
+        const wId = nextId++;
+        createdId = wId;
+
+        const exMap = new Map(prev.exercises.map((e) => [e.id, e]));
+        const plannedExercises: WorkoutExercise[] = [];
+        plan.exerciseIds.forEach((eid, idx) => {
+          const ex = exMap.get(eid);
+          if (!ex) return;
+          const prevRec = findPreviousExerciseRecord(prev, ex.id, ex.name, wId);
+          const firstPrevSet = prevRec?.exercise.sets[0];
+          const weId = nextId++;
+          const firstSetId = nextId++;
+          const suggestedSet: ExerciseSet = firstPrevSet
+            ? {
+                ...firstPrevSet,
+                id: firstSetId,
+                workoutExerciseId: weId,
+                setNumber: 1,
+                isCompleted: true,
+                createdAt: now,
+                stages: firstPrevSet.stages.map((st) => ({ ...st, id: nextId++, setId: firstSetId })),
+              }
+            : {
+                id: firstSetId,
+                workoutExerciseId: weId,
+                setNumber: 1,
+                setType: ex.loadType === 'BODYWEIGHT' ? 'BODYWEIGHT' : 'NORMAL',
+                weightKg: ex.loadType === 'BODYWEIGHT' ? null : 0,
+                additionalWeightKg: null,
+                reps: 10,
+                isApproximate: false,
+                isCompleted: true,
+                notes: '',
+                createdAt: now,
+                stages: [],
+              };
+
+          plannedExercises.push({
+            id: weId,
+            workoutId: wId,
+            exerciseId: ex.id,
+            exerciseNameSnapshot: ex.name,
+            muscleGroupSnapshot: ex.muscleGroup,
+            equipmentSnapshot: ex.equipment,
+            loadTypeSnapshot: ex.loadType,
+            orderIndex: idx,
+            notes: '',
+            hasNoPerformanceRecord: false,
+            primaryMusclesSnapshot: [...ex.primaryMuscles],
+            secondaryMusclesSnapshot: [...ex.secondaryMuscles],
+            sets: [suggestedSet],
+          });
+        });
+
+        const workout: Workout = {
+          id: wId,
+          dateEpochDay: todayEpochDay(),
+          startedAtMillis: now,
+          finishedAtMillis: null,
+          category: plan.category,
+          status: 'IN_PROGRESS',
+          notes: `Plan: ${plan.name}`,
+          createdAt: now,
+          updatedAt: now,
+          exercises: plannedExercises,
+        };
+        return { ...prev, workouts: [workout, ...prev.workouts], nextId };
+      });
+      showToast(`Started plan: ${plan.name}`);
+      return createdId;
+    },
+    [commit, findPreviousExerciseRecord, showToast]
+  );
+
+  const createWorkoutPlan = useCallback(
+    (input: { name: string; category: WorkoutCategory; exerciseIds: number[]; notes?: string }) => {
+      const cleaned = input.name.trim();
+      if (!cleaned) return;
+      commit((prev) => {
+        const now = Date.now();
+        const plan: WorkoutPlan = {
+          id: prev.nextId,
+          name: cleaned,
+          category: input.category,
+          exerciseIds: [...input.exerciseIds],
+          notes: input.notes?.trim() ?? '',
+          createdAt: now,
+          updatedAt: now,
+        };
+        return { ...prev, workoutPlans: [plan, ...(prev.workoutPlans ?? [])], nextId: prev.nextId + 1 };
+      });
+      showToast(`Saved plan "${cleaned}"`);
+    },
+    [commit, showToast]
+  );
+
+  const updateWorkoutPlan = useCallback(
+    (plan: WorkoutPlan) => {
+      commit((prev) => ({
+        ...prev,
+        workoutPlans: (prev.workoutPlans ?? []).map((p) =>
+          p.id === plan.id ? { ...plan, updatedAt: Date.now() } : p
+        ),
+      }));
+      showToast(`Updated plan "${plan.name}"`);
+    },
+    [commit, showToast]
+  );
+
+  const deleteWorkoutPlan = useCallback(
+    (planId: number) => {
+      commit((prev) => ({
+        ...prev,
+        workoutPlans: (prev.workoutPlans ?? []).filter((p) => p.id !== planId),
+      }));
+      showToast('Workout plan deleted');
+    },
+    [commit, showToast]
   );
 
   const startWorkout = useCallback(
@@ -618,6 +745,10 @@ export function useIronLogStore() {
     showToast,
     findPreviousExerciseRecord,
     startWorkout,
+    startWorkoutFromPlan,
+    createWorkoutPlan,
+    updateWorkoutPlan,
+    deleteWorkoutPlan,
     addExerciseToWorkout,
     createExercise,
     updateExercise,
