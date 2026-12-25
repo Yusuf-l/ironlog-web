@@ -17,6 +17,7 @@ export function createDefaultSettings(): UserSettings {
     isSeedInitialized: true,
     lastBackupAtMillis: null,
     useAmoledBlack: false,
+    appTheme: 'MIDNIGHT',
   };
 }
 

@@ -151,7 +151,27 @@ export const HistoryScreen: React.FC<Props> = ({ state, onEditWorkout, onDeleteW
               </button>
             </div>
 
-            <div className="flex-1 overflow-y-auto p-4 space-y-3">
+            {/* Edit & Delete action bar at the TOP so it's immediately visible */}
+            <div className="px-4 py-2.5 border-b border-slate-800/80 flex items-center gap-2 bg-slate-950/60">
+              <button
+                onClick={() => {
+                  const id = selected.id;
+                  setSelected(null);
+                  onEditWorkout(id);
+                }}
+                className="flex-1 py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-xs inline-flex items-center justify-center gap-1.5"
+              >
+                <Edit3 className="w-4 h-4" /> Edit Workout
+              </button>
+              <button
+                onClick={() => setConfirmDeleteId(selected.id)}
+                className="px-3.5 py-2.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/40 text-rose-300 font-bold text-xs inline-flex items-center justify-center gap-1.5"
+              >
+                <Trash2 className="w-4 h-4" /> Delete
+              </button>
+            </div>
+
+            <div className="flex-1 overflow-y-auto p-4 space-y-3 safe-bottom">
               {selected.exercises.map((we) => {
                 const exVol = calculateExerciseVolume(we, state.settings.dumbbellVolumeMode);
                 return (
@@ -206,25 +226,6 @@ export const HistoryScreen: React.FC<Props> = ({ state, onEditWorkout, onDeleteW
                   {selected.notes}
                 </div>
               )}
-            </div>
-
-            <div className="p-4 border-t border-slate-800 flex items-center gap-2 safe-bottom">
-              <button
-                onClick={() => {
-                  const id = selected.id;
-                  setSelected(null);
-                  onEditWorkout(id);
-                }}
-                className="flex-1 py-3 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-sm inline-flex items-center justify-center gap-1.5"
-              >
-                <Edit3 className="w-4 h-4" /> Edit Workout
-              </button>
-              <button
-                onClick={() => setConfirmDeleteId(selected.id)}
-                className="px-4 py-3 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/40 text-rose-300 font-bold text-sm inline-flex items-center justify-center gap-1.5"
-              >
-                <Trash2 className="w-4 h-4" />
-              </button>
             </div>
           </div>
         </div>

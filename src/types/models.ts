@@ -60,6 +60,15 @@ export type TimeRangeFilter = '1M' | '3M' | '6M' | '1Y' | 'ALL';
 export type AnatomyPeriodMode = 'WEEK' | 'DAYS_30' | 'UNTRAINED';
 export type MuscleHeatLevel = 'UNTOUCHED' | 'LIGHT' | 'MODERATE' | 'HIGH' | 'FULL_VOLUME';
 export type ImportConflictPolicy = 'SKIP_DUPLICATES' | 'UPDATE_MATCHING' | 'REPLACE_ALL';
+export type AppThemeId = 'MIDNIGHT' | 'AMOLED' | 'CRIMSON' | 'EMERALD' | 'LIGHT';
+
+export const APP_THEMES: { id: AppThemeId; label: string; desc: string; bg: string; accent: string }[] = [
+  { id: 'MIDNIGHT', label: 'Midnight', desc: 'Dark slate & cyan', bg: '#0B0E14', accent: '#38BDF8' },
+  { id: 'AMOLED', label: 'AMOLED Black', desc: 'Pure #000000 OLED', bg: '#000000', accent: '#22D3EE' },
+  { id: 'CRIMSON', label: 'Crimson Iron', desc: 'Obsidian & crimson red', bg: '#110B0E', accent: '#F43F5E' },
+  { id: 'EMERALD', label: 'Emerald Pulse', desc: 'Charcoal & emerald', bg: '#09110E', accent: '#10B981' },
+  { id: 'LIGHT', label: 'Clean Light', desc: 'Bright daytime mode', bg: '#F1F5F9', accent: '#0284C7' },
+];
 
 export interface Exercise {
   id: number;
@@ -154,6 +163,7 @@ export interface UserSettings {
   isSeedInitialized: boolean;
   lastBackupAtMillis: number | null;
   useAmoledBlack: boolean;
+  appTheme?: AppThemeId;
 }
 
 export interface WorkoutPlan {

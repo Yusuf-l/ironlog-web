@@ -31,6 +31,159 @@
   }
 }
 
+/* ==================== APP THEME PRESETS ==================== */
+html[data-theme="AMOLED"],
+html[data-theme="AMOLED"] body,
+html[data-theme="AMOLED"] #root {
+  background-color: #000000 !important;
+}
+html[data-theme="AMOLED"] .bg-slate-900,
+html[data-theme="AMOLED"] .bg-slate-900\/95 {
+  background-color: #0a0a0d !important;
+}
+html[data-theme="AMOLED"] .bg-slate-950,
+html[data-theme="AMOLED"] .bg-slate-950\/90,
+html[data-theme="AMOLED"] .bg-slate-950\/80,
+html[data-theme="AMOLED"] .bg-slate-950\/75 {
+  background-color: #000000 !important;
+}
+
+html[data-theme="CRIMSON"],
+html[data-theme="CRIMSON"] body,
+html[data-theme="CRIMSON"] #root {
+  background-color: #110a0d !important;
+}
+html[data-theme="CRIMSON"] .bg-slate-900,
+html[data-theme="CRIMSON"] .bg-slate-900\/95 {
+  background-color: #1b1116 !important;
+}
+html[data-theme="CRIMSON"] .bg-slate-950,
+html[data-theme="CRIMSON"] .bg-slate-950\/90,
+html[data-theme="CRIMSON"] .bg-slate-950\/80,
+html[data-theme="CRIMSON"] .bg-slate-950\/75 {
+  background-color: #120b0f !important;
+}
+html[data-theme="CRIMSON"] .border-slate-800 {
+  border-color: #361e28 !important;
+}
+html[data-theme="CRIMSON"] .bg-sky-500 {
+  background-color: #f43f5e !important;
+  color: #ffffff !important;
+}
+html[data-theme="CRIMSON"] .text-sky-400,
+html[data-theme="CRIMSON"] .text-sky-300 {
+  color: #fb7185 !important;
+}
+html[data-theme="CRIMSON"] .border-sky-500\/50,
+html[data-theme="CRIMSON"] .border-sky-500\/40,
+html[data-theme="CRIMSON"] .border-sky-500\/35,
+html[data-theme="CRIMSON"] .border-sky-400 {
+  border-color: rgba(244, 63, 94, 0.5) !important;
+}
+
+html[data-theme="EMERALD"],
+html[data-theme="EMERALD"] body,
+html[data-theme="EMERALD"] #root {
+  background-color: #07110d !important;
+}
+html[data-theme="EMERALD"] .bg-slate-900,
+html[data-theme="EMERALD"] .bg-slate-900\/95 {
+  background-color: #0d1c16 !important;
+}
+html[data-theme="EMERALD"] .bg-slate-950,
+html[data-theme="EMERALD"] .bg-slate-950\/90,
+html[data-theme="EMERALD"] .bg-slate-950\/80,
+html[data-theme="EMERALD"] .bg-slate-950\/75 {
+  background-color: #08130f !important;
+}
+html[data-theme="EMERALD"] .border-slate-800 {
+  border-color: #1c3a2d !important;
+}
+html[data-theme="EMERALD"] .bg-sky-500 {
+  background-color: #10b981 !important;
+}
+html[data-theme="EMERALD"] .text-sky-400,
+html[data-theme="EMERALD"] .text-sky-300 {
+  color: #34d399 !important;
+}
+html[data-theme="EMERALD"] .border-sky-500\/50,
+html[data-theme="EMERALD"] .border-sky-500\/40,
+html[data-theme="EMERALD"] .border-sky-500\/35,
+html[data-theme="EMERALD"] .border-sky-400 {
+  border-color: rgba(16, 185, 129, 0.5) !important;
+}
+
+html[data-theme="LIGHT"] {
+  color-scheme: light;
+}
+html[data-theme="LIGHT"],
+html[data-theme="LIGHT"] body,
+html[data-theme="LIGHT"] #root {
+  background-color: #f1f5f9 !important;
+  color: #0f172a !important;
+}
+html[data-theme="LIGHT"] .app-shell-bg {
+  background-color: #f1f5f9 !important;
+  color: #0f172a !important;
+}
+html[data-theme="LIGHT"] .app-nav-bg {
+  background-color: rgba(255, 255, 255, 0.94) !important;
+  border-color: #cbd5e1 !important;
+}
+html[data-theme="LIGHT"] .bg-slate-900,
+html[data-theme="LIGHT"] .bg-slate-900\/95,
+html[data-theme="LIGHT"] .bg-slate-900\/80 {
+  background-color: #ffffff !important;
+}
+html[data-theme="LIGHT"] .bg-slate-950,
+html[data-theme="LIGHT"] .bg-slate-950\/90,
+html[data-theme="LIGHT"] .bg-slate-950\/80,
+html[data-theme="LIGHT"] .bg-slate-950\/75,
+html[data-theme="LIGHT"] .bg-slate-950\/70,
+html[data-theme="LIGHT"] .bg-slate-950\/60 {
+  background-color: #f8fafc !important;
+}
+html[data-theme="LIGHT"] .bg-slate-800,
+html[data-theme="LIGHT"] .bg-slate-800\/90,
+html[data-theme="LIGHT"] .bg-slate-800\/80 {
+  background-color: #e2e8f0 !important;
+}
+html[data-theme="LIGHT"] .border-slate-800,
+html[data-theme="LIGHT"] .border-slate-800\/90,
+html[data-theme="LIGHT"] .border-slate-800\/80,
+html[data-theme="LIGHT"] .border-slate-700 {
+  border-color: #cbd5e1 !important;
+}
+html[data-theme="LIGHT"] .text-white,
+html[data-theme="LIGHT"] .text-slate-100,
+html[data-theme="LIGHT"] .text-slate-200 {
+  color: #0f172a !important;
+}
+html[data-theme="LIGHT"] .text-slate-300 {
+  color: #334155 !important;
+}
+html[data-theme="LIGHT"] .text-slate-400,
+html[data-theme="LIGHT"] .text-slate-500 {
+  color: #475569 !important;
+}
+html[data-theme="LIGHT"] .from-slate-900,
+html[data-theme="LIGHT"] .via-slate-900,
+html[data-theme="LIGHT"] .to-sky-950\/50 {
+  background-image: none !important;
+  background-color: #ffffff !important;
+}
+html[data-theme="LIGHT"] .bg-\[\#0B0E14\]\/92 {
+  background-color: rgba(241, 245, 249, 0.94) !important;
+}
+html[data-theme="LIGHT"] .text-sky-400,
+html[data-theme="LIGHT"] .text-sky-300 {
+  color: #0284c7 !important;
+}
+html[data-theme="LIGHT"] .bg-sky-500 {
+  background-color: #0284c7 !important;
+  color: #ffffff !important;
+}
+
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }

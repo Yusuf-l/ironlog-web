@@ -29,6 +29,7 @@ import {
   ALL_LOAD_TYPES,
   ALL_MUSCLE_GROUPS,
   ALL_TARGET_MUSCLES,
+  APP_THEMES,
   CATEGORY_META,
   EQUIPMENT_LABEL,
   EquipmentType,
@@ -229,7 +230,7 @@ export const SettingsScreen: React.FC<Props> = ({
 
         <div>
           <div className="text-xs font-medium text-slate-400 mb-1.5">
-            Single-Dumbbell / Unilateral Volume Mode
+            Single-Dumbbell Volume Calculation
           </div>
           <div className="grid grid-cols-2 gap-2">
             <button
@@ -257,18 +258,51 @@ export const SettingsScreen: React.FC<Props> = ({
           </div>
         </div>
 
-        <label className="flex items-center justify-between pt-1 cursor-pointer">
-          <div>
-            <div className="text-sm font-semibold text-white">AMOLED Pure Black Theme</div>
-            <div className="text-xs text-slate-400">True #000000 background for OLED screens</div>
+        {/* App Theme Switcher Menu */}
+        <div className="pt-2 border-t border-slate-800">
+          <div className="text-xs font-semibold text-white mb-1">App Theme</div>
+          <div className="text-[11px] text-slate-400 mb-2.5">
+            Choose a color palette for the entire app
           </div>
-          <input
-            type="checkbox"
-            checked={state.settings.useAmoledBlack}
-            onChange={(e) => onUpdateSettings({ useAmoledBlack: e.target.checked })}
-            className="w-5 h-5 accent-sky-500"
-          />
-        </label>
+          <div className="grid grid-cols-2 gap-2">
+            {APP_THEMES.map((t) => {
+              const currentTheme =
+                state.settings.appTheme ??
+                (state.settings.useAmoledBlack ? 'AMOLED' : 'MIDNIGHT');
+              const selected = currentTheme === t.id;
+              return (
+                <button
+                  key={t.id}
+                  onClick={() =>
+                    onUpdateSettings({
+                      appTheme: t.id,
+                      useAmoledBlack: t.id === 'AMOLED',
+                    })
+                  }
+                  className={`p-2.5 rounded-xl border text-left flex items-center gap-2.5 transition ${
+                    selected
+                      ? 'bg-sky-500/15 border-sky-400 text-white'
+                      : 'bg-slate-950 border-slate-800 text-slate-300'
+                  }`}
+                >
+                  <span
+                    className="w-7 h-7 rounded-lg border border-slate-600/60 flex items-center justify-center shrink-0"
+                    style={{ backgroundColor: t.bg }}
+                  >
+                    <span
+                      className="w-3 h-3 rounded-full"
+                      style={{ backgroundColor: t.accent }}
+                    />
+                  </span>
+                  <div className="min-w-0">
+                    <div className="text-xs font-bold truncate">{t.label}</div>
+                    <div className="text-[10px] text-slate-400 truncate">{t.desc}</div>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        </div>
       </div>
 
       {/* Exercise Library Manager */}
@@ -388,7 +422,7 @@ export const SettingsScreen: React.FC<Props> = ({
 
       {/* App Footer */}
       <div className="text-center text-[11px] text-slate-500 pt-2">
-        IronLog PWA v1.4.0 · 100% Offline-First · Zero Cloud Tracking
+        IronLog PWA v1.5.0 · 100% Offline-First · Zero Cloud Tracking
       </div>
 
       {/* Restore Conflict Preview Modal */}

@@ -20,6 +20,7 @@ import { ExercisePickerModal } from '../components/ExercisePickerModal';
 import { CategoryBadge, MuscleTagRow } from '../components/MuscleBadges';
 import { WorkoutPlanModal } from '../components/WorkoutPlanModal';
 import {
+  calculateExerciseVolume,
   compareExercisePerformance,
   formatSetSummary,
   formatWeight,
@@ -470,10 +471,14 @@ export const WorkoutScreen: React.FC<Props> = (props) => {
                   </div>
                   <div className="text-[11px] text-slate-400 mt-0.5">
                     {EQUIPMENT_LABEL[we.equipmentSnapshot]}
-                    {we.loadTypeSnapshot === 'UNILATERAL' && ' · Single Arm (L/R)'}
+                    {we.loadTypeSnapshot === 'UNILATERAL' && ' · Single Arm (L/R · ×2 vol)'}
                     {we.loadTypeSnapshot === 'DUMBBELL_SINGLE' && ' · Single DB'}
                     {we.loadTypeSnapshot === 'DUMBBELL_COMBINED' && ' · Combined DBs'}
                     {we.loadTypeSnapshot === 'BODYWEIGHT' && ' · Bodyweight'}
+                    {(() => {
+                      const exVol = calculateExerciseVolume(we, state.settings.dumbbellVolumeMode);
+                      return exVol !== null ? ` · ${formatWeight(exVol)} kg` : '';
+                    })()}
                   </div>
                   <MuscleTagRow
                     primary={we.primaryMusclesSnapshot}

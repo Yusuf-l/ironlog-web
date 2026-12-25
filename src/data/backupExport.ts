@@ -89,7 +89,7 @@ export function buildBackupPayload(
 
   return {
     schemaVersion: 2,
-    appVersion: '1.4.0-pwa',
+    appVersion: '1.5.0-pwa',
     exportedAtIso: new Date().toISOString(),
     exercises: state.exercises,
     workouts: flatWorkouts,

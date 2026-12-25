@@ -30,7 +30,9 @@ export function formatWeight(w: number | null | undefined): string {
 }
 
 export function dumbbellMultiplier(loadType: ExerciseLoadType, mode: DumbbellVolumeMode): number {
-  return (loadType === 'DUMBBELL_SINGLE' || loadType === 'UNILATERAL') && mode === 'DOUBLE_PER_DUMBBELL' ? 2.0 : 1.0;
+  if (loadType === 'UNILATERAL') return 2.0; // Left + Right sides = 2x total volume
+  if (loadType === 'DUMBBELL_SINGLE' && mode === 'DOUBLE_PER_DUMBBELL') return 2.0;
+  return 1.0;
 }
 
 export interface SetVolumeResult {

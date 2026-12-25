@@ -119,11 +119,12 @@ describe('Volume, Drop Sets, Bodyweight & Incomplete records', () => {
     expect(calculateExerciseVolume(we)).toBeNull();
   });
 
-  it('respects Single Dumbbell & Unilateral 1x vs 2x volume mode and formats kg/side', () => {
+  it('keeps Dumbbell 1x/2x mode intact while Unilateral L/R always counts 2x total volume', () => {
     const s = makeSet({ weightKg: 17.5, reps: 10 });
     expect(calculateSetVolume(s, 'DUMBBELL_SINGLE', 'SINGLE_AS_ENTERED').weightedVolumeKg).toBe(175);
     expect(calculateSetVolume(s, 'DUMBBELL_SINGLE', 'DOUBLE_PER_DUMBBELL').weightedVolumeKg).toBe(350);
-    expect(calculateSetVolume(s, 'UNILATERAL', 'SINGLE_AS_ENTERED').weightedVolumeKg).toBe(175);
+    // Unilateral (1-Arm L/R) always counts Left + Right (2x total volume)
+    expect(calculateSetVolume(s, 'UNILATERAL', 'SINGLE_AS_ENTERED').weightedVolumeKg).toBe(350);
     expect(calculateSetVolume(s, 'UNILATERAL', 'DOUBLE_PER_DUMBBELL').weightedVolumeKg).toBe(350);
     expect(formatSetSummary(s, 'UNILATERAL')).toBe('17.5 kg/side × 10');
   });

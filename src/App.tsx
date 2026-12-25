@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { BarChart3, Clock, Dumbbell, Home, Settings } from 'lucide-react';
 import { PrCelebrationModal } from './components/MuscleBadges';
 import { HistoryScreen } from './screens/HistoryScreen';
@@ -17,7 +17,15 @@ export default function App() {
   const [activeWorkoutId, setActiveWorkoutId] = useState<number | null>(null);
   const [showWorkoutLauncher, setShowWorkoutLauncher] = useState(false);
 
-  const bgClass = store.state.settings.useAmoledBlack ? 'bg-black' : 'bg-[#0B0E14]';
+  const activeTheme =
+    store.state.settings.appTheme ??
+    (store.state.settings.useAmoledBlack ? 'AMOLED' : 'MIDNIGHT');
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = activeTheme;
+  }, [activeTheme]);
+
+  const bgClass = activeTheme === 'AMOLED' ? 'bg-black' : 'bg-[#0B0E14]';
   const hasInProgress = store.state.workouts.some((w) => w.status === 'IN_PROGRESS');
 
   const handleStartFromHome = (cat: WorkoutCategory, prefill: boolean) => {
@@ -47,7 +55,7 @@ export default function App() {
   ];
 
   return (
-    <div className={`min-h-screen w-full overflow-x-hidden ${bgClass} text-slate-100 flex flex-col`}>
+    <div className={`app-shell-bg min-h-screen w-full overflow-x-hidden ${bgClass} text-slate-100 flex flex-col`}>
       {/* Main scrollable content */}
       <main className="flex-1 w-full max-w-lg mx-auto px-4 safe-top pb-24">
         {!store.loaded ? (
@@ -135,8 +143,8 @@ export default function App() {
 
       {/* Bottom 5-tab Navigation Bar */}
       <nav
-        className={`fixed bottom-0 inset-x-0 z-30 border-t border-slate-800/90 backdrop-blur-lg ${
-          store.state.settings.useAmoledBlack ? 'bg-black/92' : 'bg-[#0E131D]/92'
+        className={`app-nav-bg fixed bottom-0 inset-x-0 z-30 border-t border-slate-800/90 backdrop-blur-lg ${
+          activeTheme === 'AMOLED' ? 'bg-black/92' : 'bg-[#0E131D]/92'
         } safe-bottom`}
       >
         <div className="max-w-lg mx-auto grid grid-cols-5 px-2 pt-2">
