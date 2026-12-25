@@ -133,6 +133,7 @@ export interface Workout {
   startedAtMillis: number;
   finishedAtMillis: number | null;
   category: WorkoutCategory;
+  customSplitLabel?: string;
   status: WorkoutStatus;
   notes: string;
   createdAt: number;
@@ -170,6 +171,7 @@ export interface WorkoutPlan {
   id: number;
   name: string;
   category: WorkoutCategory;
+  customSplitLabel?: string;
   exerciseIds: number[];
   notes: string;
   createdAt: number;

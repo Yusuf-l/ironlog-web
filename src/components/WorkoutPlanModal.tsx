@@ -1,7 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { ArrowDown, ArrowUp, Check, Search, X } from 'lucide-react';
 import {
-  ALL_CATEGORIES,
   CATEGORY_META,
   EQUIPMENT_LABEL,
   Exercise,
@@ -14,7 +13,41 @@ interface Props {
   editingPlan: WorkoutPlan | null;
   exercises: Exercise[];
   onClose: () => void;
-  onSave: (input: { name: string; category: WorkoutCategory; exerciseIds: number[]; notes: string }) => void;
+  onSave: (input: {
+    name: string;
+    category: WorkoutCategory;
+    customSplitLabel: string;
+    exerciseIds: number[];
+    notes: string;
+  }) => void;
+}
+
+const SPLIT_PRESETS: { label: string; category: WorkoutCategory }[] = [
+  { label: 'Push', category: 'PUSH' },
+  { label: 'Pull', category: 'PULL' },
+  { label: 'Leg & Abs', category: 'LEG_ABS' },
+  { label: 'Chest', category: 'PUSH' },
+  { label: 'Back', category: 'PULL' },
+  { label: 'Shoulders', category: 'PUSH' },
+  { label: 'Arms', category: 'PULL' },
+  { label: 'Upper', category: 'PUSH' },
+  { label: 'Lower', category: 'LEG_ABS' },
+  { label: 'Full Body', category: 'PUSH' },
+];
+
+function inferCategoryFromLabel(label: string, fallback: WorkoutCategory): WorkoutCategory {
+  const l = label.trim().toLowerCase();
+  if (!l) return fallback;
+  if (l.includes('pull') || l.includes('back') || l.includes('sırt') || l.includes('sirt') || l.includes('bicep')) {
+    return 'PULL';
+  }
+  if (l.includes('leg') || l.includes('bacak') || l.includes('abs') || l.includes('karın') || l.includes('karin') || l.includes('lower')) {
+    return 'LEG_ABS';
+  }
+  if (l.includes('push') || l.includes('chest') || l.includes('göğüs') || l.includes('gogus') || l.includes('shoulder') || l.includes('omuz') || l.includes('tricep')) {
+    return 'PUSH';
+  }
+  return fallback;
 }
 
 export const WorkoutPlanModal: React.FC<Props> = ({
@@ -26,6 +59,7 @@ export const WorkoutPlanModal: React.FC<Props> = ({
 }) => {
   const [name, setName] = useState('');
   const [category, setCategory] = useState<WorkoutCategory>('PUSH');
+  const [splitLabel, setSplitLabel] = useState('Push');
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
   const [notes, setNotes] = useState('');
   const [query, setQuery] = useState('');
@@ -35,11 +69,13 @@ export const WorkoutPlanModal: React.FC<Props> = ({
     if (editingPlan) {
       setName(editingPlan.name);
       setCategory(editingPlan.category);
+      setSplitLabel(editingPlan.customSplitLabel?.trim() || CATEGORY_META[editingPlan.category].label);
       setSelectedIds([...editingPlan.exerciseIds]);
       setNotes(editingPlan.notes);
     } else {
       setName('');
       setCategory('PUSH');
+      setSplitLabel('Push');
       setSelectedIds([]);
       setNotes('');
     }
@@ -110,22 +146,41 @@ export const WorkoutPlanModal: React.FC<Props> = ({
           </div>
 
           <div>
-            <label className="text-xs font-semibold text-slate-400 block mb-1">Split Category</label>
-            <div className="grid grid-cols-3 gap-2">
-              {ALL_CATEGORIES.map((cat) => (
-                <button
-                  key={cat}
-                  type="button"
-                  onClick={() => setCategory(cat)}
-                  className={`py-2 rounded-xl text-xs font-bold border transition ${
-                    category === cat
-                      ? 'bg-sky-500 text-slate-950 border-sky-400'
-                      : 'bg-slate-950 text-slate-300 border-slate-800'
-                  }`}
-                >
-                  {CATEGORY_META[cat].label}
-                </button>
-              ))}
+            <label className="text-xs font-semibold text-slate-400 block mb-1">
+              Split / Category (type your own or pick a preset)
+            </label>
+            <input
+              type="text"
+              value={splitLabel}
+              onChange={(e) => {
+                const v = e.target.value;
+                setSplitLabel(v);
+                setCategory(inferCategoryFromLabel(v, category));
+              }}
+              placeholder="e.g. Shoulders, Back, Chest, Upper A, Omuz..."
+              className="w-full rounded-xl bg-slate-950 border border-slate-700 px-3.5 py-2.5 text-sm text-white focus:border-sky-500 focus:outline-none mb-2"
+            />
+            <div className="flex flex-wrap gap-1.5">
+              {SPLIT_PRESETS.map((p) => {
+                const active = splitLabel.trim().toLowerCase() === p.label.toLowerCase();
+                return (
+                  <button
+                    key={p.label}
+                    type="button"
+                    onClick={() => {
+                      setSplitLabel(p.label);
+                      setCategory(p.category);
+                    }}
+                    className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition ${
+                      active
+                        ? 'bg-sky-500 text-slate-950 border-sky-400'
+                        : 'bg-slate-950 text-slate-300 border-slate-800'
+                    }`}
+                  >
+                    {p.label}
+                  </button>
+                );
+              })}
             </div>
           </div>
 
@@ -236,7 +291,14 @@ export const WorkoutPlanModal: React.FC<Props> = ({
           <button
             disabled={!name.trim() || selectedIds.length === 0}
             onClick={() => {
-              onSave({ name: name.trim(), category, exerciseIds: selectedIds, notes: notes.trim() });
+              const cleanedSplit = splitLabel.trim() || CATEGORY_META[category].label;
+              onSave({
+                name: name.trim(),
+                category: inferCategoryFromLabel(cleanedSplit, category),
+                customSplitLabel: cleanedSplit,
+                exerciseIds: selectedIds,
+                notes: notes.trim(),
+              });
               onClose();
             }}
             className="w-full py-3 rounded-xl bg-sky-500 hover:bg-sky-400 disabled:opacity-40 text-slate-950 font-bold text-sm"

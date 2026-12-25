@@ -104,7 +104,7 @@ export const HistoryScreen: React.FC<Props> = ({ state, onEditWorkout, onDeleteW
               >
                 <div className="flex items-center justify-between gap-2 mb-2">
                   <div className="flex items-center gap-2">
-                    <CategoryBadge category={w.category} compact />
+                    <CategoryBadge category={w.category} customLabel={w.customSplitLabel} compact />
                     {w.status === 'IN_PROGRESS' && (
                       <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300">
                         Active
@@ -138,7 +138,7 @@ export const HistoryScreen: React.FC<Props> = ({ state, onEditWorkout, onDeleteW
           <div className="w-full sm:max-w-lg max-h-[86vh] flex flex-col rounded-t-3xl sm:rounded-3xl bg-slate-900 border border-slate-800 overflow-hidden shadow-2xl">
             <div className="flex items-center justify-between px-4 py-3.5 border-b border-slate-800">
               <div className="flex items-center gap-2">
-                <CategoryBadge category={selected.category} />
+                <CategoryBadge category={selected.category} customLabel={selected.customSplitLabel} />
                 <span className="text-sm font-bold text-white">
                   {formatEpochDay(selected.dateEpochDay, true)}
                 </span>

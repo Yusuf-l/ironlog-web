@@ -53,7 +53,13 @@ interface Props {
   onSelectActiveWorkout: (id: number | null) => void;
   onStartWorkout: (cat: WorkoutCategory, prefill: boolean) => number;
   onStartWorkoutFromPlan: (plan: WorkoutPlan) => number;
-  onCreateWorkoutPlan: (input: { name: string; category: WorkoutCategory; exerciseIds: number[]; notes?: string }) => void;
+  onCreateWorkoutPlan: (input: {
+    name: string;
+    category: WorkoutCategory;
+    customSplitLabel?: string;
+    exerciseIds: number[];
+    notes?: string;
+  }) => void;
   onUpdateWorkoutPlan: (plan: WorkoutPlan) => void;
   onDeleteWorkoutPlan: (planId: number) => void;
   onDeleteWorkout: (workoutId: number) => void;
@@ -152,7 +158,11 @@ export const WorkoutScreen: React.FC<Props> = (props) => {
           <div className="rounded-2xl bg-emerald-500/12 border border-emerald-500/45 p-4 space-y-3 shadow-lg">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <CategoryBadge category={inProgressWorkout.category} compact />
+                <CategoryBadge
+                  category={inProgressWorkout.category}
+                  customLabel={inProgressWorkout.customSplitLabel}
+                  compact
+                />
                 <span className="text-xs font-bold text-emerald-300 uppercase tracking-wider">
                   In Progress
                 </span>
@@ -275,7 +285,11 @@ export const WorkoutScreen: React.FC<Props> = (props) => {
                     <div className="min-w-0">
                       <div className="flex items-center gap-2">
                         <span className="text-sm font-bold text-white truncate">{plan.name}</span>
-                        <CategoryBadge category={plan.category} compact />
+                        <CategoryBadge
+                          category={plan.category}
+                          customLabel={plan.customSplitLabel}
+                          compact
+                        />
                       </div>
                       <div className="text-xs text-slate-400 mt-0.5 truncate">
                         {plan.exerciseIds
@@ -392,7 +406,11 @@ export const WorkoutScreen: React.FC<Props> = (props) => {
           </button>
           <div className="min-w-0">
             <div className="flex items-center gap-2">
-              <CategoryBadge category={workout.category} compact />
+              <CategoryBadge
+                category={workout.category}
+                customLabel={workout.customSplitLabel}
+                compact
+              />
               <span className="text-xs text-slate-400 tabular-nums truncate">
                 {formatEpochDay(workout.dateEpochDay)}
               </span>

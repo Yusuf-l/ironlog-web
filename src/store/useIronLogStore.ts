@@ -162,6 +162,7 @@ export function useIronLogStore() {
           startedAtMillis: now,
           finishedAtMillis: null,
           category: plan.category,
+          customSplitLabel: plan.customSplitLabel,
           status: 'IN_PROGRESS',
           notes: `Plan: ${plan.name}`,
           createdAt: now,
@@ -177,7 +178,13 @@ export function useIronLogStore() {
   );
 
   const createWorkoutPlan = useCallback(
-    (input: { name: string; category: WorkoutCategory; exerciseIds: number[]; notes?: string }) => {
+    (input: {
+      name: string;
+      category: WorkoutCategory;
+      customSplitLabel?: string;
+      exerciseIds: number[];
+      notes?: string;
+    }) => {
       const cleaned = input.name.trim();
       if (!cleaned) return;
       commit((prev) => {
@@ -186,6 +193,7 @@ export function useIronLogStore() {
           id: prev.nextId,
           name: cleaned,
           category: input.category,
+          customSplitLabel: input.customSplitLabel?.trim() || undefined,
           exerciseIds: [...input.exerciseIds],
           notes: input.notes?.trim() ?? '',
           createdAt: now,

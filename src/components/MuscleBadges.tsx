@@ -9,23 +9,27 @@ import {
   WorkoutCategory,
 } from '../types/models';
 
-export const CategoryBadge: React.FC<{ category: WorkoutCategory; compact?: boolean }> = ({
-  category,
-  compact = false,
-}) => {
+export const CategoryBadge: React.FC<{
+  category: WorkoutCategory;
+  customLabel?: string;
+  compact?: boolean;
+}> = ({ category, customLabel, compact = false }) => {
   const meta = CATEGORY_META[category];
+  const label = customLabel?.trim() || meta.label;
+  const isCustom = Boolean(customLabel?.trim() && customLabel.trim().toLowerCase() !== meta.label.toLowerCase());
+  const color = isCustom ? '#A78BFA' : meta.color;
   return (
     <span
       className={`inline-flex items-center rounded-full font-semibold tracking-wide ${
         compact ? 'px-2 py-0.5 text-[11px]' : 'px-2.5 py-1 text-xs'
       }`}
       style={{
-        backgroundColor: `${meta.color}22`,
-        color: meta.color,
-        border: `1px solid ${meta.color}44`,
+        backgroundColor: `${color}22`,
+        color,
+        border: `1px solid ${color}44`,
       }}
     >
-      {meta.label}
+      {label}
     </span>
   );
 };
