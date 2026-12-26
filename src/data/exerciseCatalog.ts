@@ -142,6 +142,15 @@ export const BUILT_IN_EXERCISES: BuiltInExerciseSpec[] = [
     equipment: 'CABLE',
     category: 'PULL',
   },
+  {
+    name: 'Muscle-up',
+    muscleGroup: 'BACK',
+    primaryMuscles: ['LATS', 'MID_CHEST', 'TRICEPS_LATERAL_MEDIAL'],
+    secondaryMuscles: ['FRONT_DELTS', 'BICEPS', 'FOREARMS', 'OBLIQUES_CORE'],
+    equipment: 'BODYWEIGHT',
+    category: 'PULL',
+    loadType: 'BODYWEIGHT',
+  },
 
   // PUSH (13)
   {
@@ -264,14 +273,40 @@ export const BUILT_IN_EXERCISES: BuiltInExerciseSpec[] = [
     category: 'PUSH',
     notes: 'Facing-away overhead cable triceps extension',
   },
+  {
+    name: 'Push-ups',
+    muscleGroup: 'CHEST',
+    primaryMuscles: ['MID_CHEST'],
+    secondaryMuscles: ['FRONT_DELTS', 'TRICEPS_LATERAL_MEDIAL', 'OBLIQUES_CORE'],
+    equipment: 'BODYWEIGHT',
+    category: 'PUSH',
+    loadType: 'BODYWEIGHT',
+  },
+  {
+    name: 'Diamond Push-ups',
+    muscleGroup: 'TRICEPS',
+    primaryMuscles: ['TRICEPS_LATERAL_MEDIAL', 'MID_CHEST'],
+    secondaryMuscles: ['TRICEPS_LONG_HEAD', 'FRONT_DELTS'],
+    equipment: 'BODYWEIGHT',
+    category: 'PUSH',
+    loadType: 'BODYWEIGHT',
+  },
 
-  // LEG & ABS (10)
+  // LEG & ABS
   {
     name: 'Barbell Squat',
     muscleGroup: 'LEGS',
     primaryMuscles: ['QUADS', 'GLUTES'],
     secondaryMuscles: ['HAMSTRINGS', 'LOWER_BACK', 'OBLIQUES_CORE'],
     equipment: 'BARBELL',
+    category: 'LEG_ABS',
+  },
+  {
+    name: 'Smith Machine Squat',
+    muscleGroup: 'LEGS',
+    primaryMuscles: ['QUADS', 'GLUTES'],
+    secondaryMuscles: ['HAMSTRINGS', 'LOWER_BACK', 'OBLIQUES_CORE'],
+    equipment: 'SMITH_MACHINE',
     category: 'LEG_ABS',
   },
   {
