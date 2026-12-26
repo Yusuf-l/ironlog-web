@@ -170,6 +170,15 @@ export const BUILT_IN_EXERCISES: BuiltInExerciseSpec[] = [
     loadType: 'DUMBBELL_SINGLE',
   },
   {
+    name: 'Incline Dumbbell Chest Press',
+    muscleGroup: 'CHEST',
+    primaryMuscles: ['UPPER_CHEST', 'MID_CHEST'],
+    secondaryMuscles: ['FRONT_DELTS', 'TRICEPS_LATERAL_MEDIAL'],
+    equipment: 'DUMBBELL',
+    category: 'PUSH',
+    loadType: 'DUMBBELL_SINGLE',
+  },
+  {
     name: 'Cable Chest Fly',
     muscleGroup: 'CHEST',
     primaryMuscles: ['MID_CHEST', 'LOWER_CHEST'],
