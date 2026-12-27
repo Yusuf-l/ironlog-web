@@ -332,7 +332,11 @@ export function useIronLogStore() {
           };
           return { ...w, updatedAt: Date.now(), exercises: [...w.exercises, we] };
         });
-        const prs = computeAllPersonalRecords(workouts, prev.settings.dumbbellVolumeMode);
+        const prs = computeAllPersonalRecords(
+          workouts,
+          prev.settings.dumbbellVolumeMode,
+          prev.settings.bodyweightKg
+        );
         return { ...prev, workouts, personalRecords: prs, nextId };
       });
     },
@@ -426,7 +430,11 @@ export function useIronLogStore() {
         let nextId = prev.nextId;
         const alloc = () => nextId++;
         const workouts = prev.workouts.map((w) => (w.id === workoutId ? fn(w, alloc, prev) : w));
-        const prs = computeAllPersonalRecords(workouts, prev.settings.dumbbellVolumeMode);
+        const prs = computeAllPersonalRecords(
+          workouts,
+          prev.settings.dumbbellVolumeMode,
+          prev.settings.bodyweightKg
+        );
         return { ...prev, workouts, personalRecords: prs, nextId };
       });
     },
@@ -695,7 +703,11 @@ export function useIronLogStore() {
         const workouts = prev.workouts.map((w) =>
           w.id === workoutId ? { ...w, status: 'COMPLETED' as const, finishedAtMillis: w.finishedAtMillis ?? now, updatedAt: now } : w
         );
-        const updatedPrs = computeAllPersonalRecords(workouts, prev.settings.dumbbellVolumeMode);
+        const updatedPrs = computeAllPersonalRecords(
+          workouts,
+          prev.settings.dumbbellVolumeMode,
+          prev.settings.bodyweightKg
+        );
         newAlerts = diffNewPersonalRecords(prev.personalRecords, updatedPrs, workoutId);
         return { ...prev, workouts, personalRecords: updatedPrs };
       });
@@ -709,7 +721,11 @@ export function useIronLogStore() {
     (workoutId: number) => {
       commit((prev) => {
         const workouts = prev.workouts.filter((w) => w.id !== workoutId);
-        const prs = computeAllPersonalRecords(workouts, prev.settings.dumbbellVolumeMode);
+        const prs = computeAllPersonalRecords(
+          workouts,
+          prev.settings.dumbbellVolumeMode,
+          prev.settings.bodyweightKg
+        );
         return { ...prev, workouts, personalRecords: prs };
       });
       showToast('Workout deleted');
@@ -722,8 +738,12 @@ export function useIronLogStore() {
       commit((prev) => {
         const nextSettings = { ...prev.settings, ...patch };
         const prs =
-          patch.dumbbellVolumeMode !== undefined
-            ? computeAllPersonalRecords(prev.workouts, nextSettings.dumbbellVolumeMode)
+          patch.dumbbellVolumeMode !== undefined || patch.bodyweightKg !== undefined
+            ? computeAllPersonalRecords(
+                prev.workouts,
+                nextSettings.dumbbellVolumeMode,
+                nextSettings.bodyweightKg
+              )
             : prev.personalRecords;
         return { ...prev, settings: nextSettings, personalRecords: prs };
       });

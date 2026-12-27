@@ -82,10 +82,16 @@ export const HomeScreen: React.FC<Props> = ({
   const weeklyVolume = useMemo(
     () =>
       weekWorkouts.reduce(
-        (sum, w) => sum + calculateWorkoutVolume(w, state.settings.dumbbellVolumeMode),
+        (sum, w) =>
+          sum +
+          calculateWorkoutVolume(
+            w,
+            state.settings.dumbbellVolumeMode,
+            state.settings.bodyweightKg
+          ),
         0
       ),
-    [weekWorkouts, state.settings.dumbbellVolumeMode]
+    [weekWorkouts, state.settings.dumbbellVolumeMode, state.settings.bodyweightKg]
   );
 
   const anatomy = useMemo(
@@ -96,8 +102,14 @@ export const HomeScreen: React.FC<Props> = ({
   const lastWorkout = completed[0] ?? null;
   const recentPrs = state.personalRecords.slice(0, 6);
   const recentImprovements = useMemo(
-    () => computeRecentImprovements(state.workouts, state.settings.dumbbellVolumeMode, 6),
-    [state.workouts, state.settings.dumbbellVolumeMode]
+    () =>
+      computeRecentImprovements(
+        state.workouts,
+        state.settings.dumbbellVolumeMode,
+        6,
+        state.settings.bodyweightKg
+      ),
+    [state.workouts, state.settings.dumbbellVolumeMode, state.settings.bodyweightKg]
   );
   const nextMeta = CATEGORY_META[cycle.nextRecommendedCategory];
 
@@ -284,7 +296,11 @@ export const HomeScreen: React.FC<Props> = ({
             </div>
             <div className="text-sm font-bold text-emerald-400 tabular-nums">
               {formatWeight(
-                calculateWorkoutVolume(lastWorkout, state.settings.dumbbellVolumeMode)
+                calculateWorkoutVolume(
+                  lastWorkout,
+                  state.settings.dumbbellVolumeMode,
+                  state.settings.bodyweightKg
+                )
               )}{' '}
               kg
             </div>

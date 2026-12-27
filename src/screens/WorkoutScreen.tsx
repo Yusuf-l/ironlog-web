@@ -461,7 +461,8 @@ export const WorkoutScreen: React.FC<Props> = (props) => {
             prevRec?.exercise ?? null,
             prevRec?.workoutDateEpochDay ?? null,
             existingPrs,
-            state.settings.dumbbellVolumeMode
+            state.settings.dumbbellVolumeMode,
+            state.settings.bodyweightKg
           );
           const isBw = we.loadTypeSnapshot === 'BODYWEIGHT';
           const isDb =
@@ -494,7 +495,11 @@ export const WorkoutScreen: React.FC<Props> = (props) => {
                     {we.loadTypeSnapshot === 'DUMBBELL_COMBINED' && ' · Combined DBs'}
                     {we.loadTypeSnapshot === 'BODYWEIGHT' && ' · Bodyweight'}
                     {(() => {
-                      const exVol = calculateExerciseVolume(we, state.settings.dumbbellVolumeMode);
+                      const exVol = calculateExerciseVolume(
+                        we,
+                        state.settings.dumbbellVolumeMode,
+                        state.settings.bodyweightKg
+                      );
                       return exVol !== null ? ` · ${formatWeight(exVol)} kg` : '';
                     })()}
                   </div>

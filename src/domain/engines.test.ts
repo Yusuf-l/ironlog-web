@@ -102,16 +102,25 @@ describe('Volume, Drop Sets, Bodyweight & Incomplete records', () => {
     expect(res.hasIncompleteData).toBe(true);
   });
 
-  it('distinguishes bodyweight reps from additional weight volume', () => {
+  it('distinguishes bodyweight reps from additional weight volume and uses settings bodyweightKg when set', () => {
     const bw = makeSet({
       setType: 'BODYWEIGHT',
       weightKg: null,
       additionalWeightKg: 10,
       reps: 12,
     });
-    const res = calculateSetVolume(bw, 'BODYWEIGHT');
-    expect(res.bodyweightReps).toBe(12);
-    expect(res.additionalWeightVolumeKg).toBe(120);
+    const withoutBw = calculateSetVolume(bw, 'BODYWEIGHT');
+    expect(withoutBw.bodyweightReps).toBe(12);
+    expect(withoutBw.additionalWeightVolumeKg).toBe(120);
+    expect(withoutBw.weightedVolumeKg).toBe(120);
+
+    const withBw = calculateSetVolume(bw, 'BODYWEIGHT', 'SINGLE_AS_ENTERED', 79);
+    expect(withBw.weightedVolumeKg).toBe((79 + 10) * 12);
+    expect(formatSetSummary(bw, 'BODYWEIGHT')).toBe('BW + 10 kg × 12 reps');
+
+    const pureBw = makeSet({ setType: 'BODYWEIGHT', weightKg: null, additionalWeightKg: null, reps: 10 });
+    expect(calculateSetVolume(pureBw, 'BODYWEIGHT', 'SINGLE_AS_ENTERED', 79).weightedVolumeKg).toBe(790);
+    expect(formatSetSummary(pureBw, 'BODYWEIGHT')).toBe('BW × 10 reps');
   });
 
   it('does not treat no-record exercises as zero volume', () => {

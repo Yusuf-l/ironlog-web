@@ -87,6 +87,9 @@ export const SettingsScreen: React.FC<Props> = ({
   const [policy, setPolicy] = useState<ImportConflictPolicy>('SKIP_DUPLICATES');
   const [libraryOpen, setLibraryOpen] = useState(false);
   const [editingEx, setEditingEx] = useState<Exercise | null>(null);
+  const [bwInput, setBwInput] = useState<string>(
+    state.settings.bodyweightKg !== null ? String(state.settings.bodyweightKg) : ''
+  );
 
   const parseIsoEpoch = (iso: string): number | null => {
     if (!iso) return null;
@@ -258,6 +261,64 @@ export const SettingsScreen: React.FC<Props> = ({
           </div>
         </div>
 
+        {/* Bodyweight (BW) Setting */}
+        <div className="pt-2 border-t border-slate-800 space-y-2">
+          <div className="flex items-center justify-between gap-2">
+            <div>
+              <div className="text-xs font-semibold text-white">Bodyweight (BW)</div>
+              <div className="text-[11px] text-slate-400">
+                Used for Bodyweight exercise volume while sets still show as BW
+              </div>
+            </div>
+            {state.settings.bodyweightKg !== null && (
+              <span className="px-2 py-0.5 rounded-md text-xs font-bold bg-sky-500/15 text-sky-300 tabular-nums shrink-0">
+                {state.settings.bodyweightKg} kg
+              </span>
+            )}
+          </div>
+          <div className="flex items-center gap-2">
+            <input
+              type="number"
+              step="0.5"
+              inputMode="decimal"
+              value={bwInput}
+              onChange={(e) => setBwInput(e.target.value)}
+              placeholder="e.g. 79"
+              className="flex-1 rounded-xl bg-slate-950 border border-slate-800 px-3 py-2 text-sm font-bold text-white tabular-nums focus:border-sky-500 focus:outline-none"
+            />
+            <button
+              type="button"
+              onClick={() => {
+                const parsed = parseFloat(bwInput.replace(',', '.'));
+                if (!Number.isNaN(parsed) && parsed > 0) {
+                  onUpdateSettings({ bodyweightKg: parsed });
+                  onToast(`Bodyweight saved: ${parsed} kg`);
+                } else {
+                  onUpdateSettings({ bodyweightKg: null });
+                  setBwInput('');
+                  onToast('Bodyweight cleared');
+                }
+              }}
+              className="px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-xs"
+            >
+              Save
+            </button>
+            {state.settings.bodyweightKg !== null && (
+              <button
+                type="button"
+                onClick={() => {
+                  setBwInput('');
+                  onUpdateSettings({ bodyweightKg: null });
+                  onToast('Bodyweight cleared');
+                }}
+                className="px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-slate-400 hover:text-rose-400 text-xs font-semibold"
+              >
+                Clear
+              </button>
+            )}
+          </div>
+        </div>
+
         {/* App Theme Switcher Menu */}
         <div className="pt-2 border-t border-slate-800">
           <div className="text-xs font-semibold text-white mb-1">App Theme</div>
@@ -422,7 +483,7 @@ export const SettingsScreen: React.FC<Props> = ({
 
       {/* App Footer */}
       <div className="text-center text-[11px] text-slate-500 pt-2">
-        IronLog PWA v1.5.3 · 100% Offline-First · Zero Cloud Tracking
+        IronLog PWA v1.5.4 · 100% Offline-First · Zero Cloud Tracking
       </div>
 
       {/* Restore Conflict Preview Modal */}

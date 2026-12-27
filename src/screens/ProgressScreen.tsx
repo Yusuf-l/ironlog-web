@@ -55,9 +55,10 @@ export const ProgressScreen: React.FC<Props> = ({ state, initialTab = 'ANATOMY' 
       selectedExercise.name,
       state.workouts,
       range,
-      state.settings.dumbbellVolumeMode
+      state.settings.dumbbellVolumeMode,
+      state.settings.bodyweightKg
     );
-  }, [selectedExercise, state.workouts, range, state.settings.dumbbellVolumeMode]);
+  }, [selectedExercise, state.workouts, range, state.settings.dumbbellVolumeMode, state.settings.bodyweightKg]);
 
   const weeklyStats = useMemo(() => {
     const completed = state.workouts.filter((w) => w.status === 'COMPLETED');
@@ -69,13 +70,19 @@ export const ProgressScreen: React.FC<Props> = ({ state, initialTab = 'ANATOMY' 
         label: formatEpochDayShort(s),
         count: ws.length,
         volume: ws.reduce(
-          (sum, w) => sum + calculateWorkoutVolume(w, state.settings.dumbbellVolumeMode),
+          (sum, w) =>
+            sum +
+            calculateWorkoutVolume(
+              w,
+              state.settings.dumbbellVolumeMode,
+              state.settings.bodyweightKg
+            ),
           0
         ),
       });
     }
     return weeks;
-  }, [state.workouts, state.settings.dumbbellVolumeMode, today]);
+  }, [state.workouts, state.settings.dumbbellVolumeMode, state.settings.bodyweightKg, today]);
 
   const tabs: { id: ProgressTab; label: string }[] = [
     { id: 'ANATOMY', label: 'Anatomy' },

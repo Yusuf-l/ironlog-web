@@ -94,7 +94,11 @@ export const HistoryScreen: React.FC<Props> = ({ state, onEditWorkout, onDeleteW
       ) : (
         <div className="space-y-2.5">
           {filtered.map((w) => {
-            const vol = calculateWorkoutVolume(w, state.settings.dumbbellVolumeMode);
+            const vol = calculateWorkoutVolume(
+              w,
+              state.settings.dumbbellVolumeMode,
+              state.settings.bodyweightKg
+            );
             const totalSets = w.exercises.reduce((a, e) => a + e.sets.length, 0);
             return (
               <button
@@ -173,7 +177,11 @@ export const HistoryScreen: React.FC<Props> = ({ state, onEditWorkout, onDeleteW
 
             <div className="flex-1 overflow-y-auto p-4 space-y-3 safe-bottom">
               {selected.exercises.map((we) => {
-                const exVol = calculateExerciseVolume(we, state.settings.dumbbellVolumeMode);
+                const exVol = calculateExerciseVolume(
+                  we,
+                  state.settings.dumbbellVolumeMode,
+                  state.settings.bodyweightKg
+                );
                 return (
                   <div
                     key={we.id}

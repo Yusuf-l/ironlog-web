@@ -45,7 +45,8 @@ export interface SetVolumeResult {
 export function calculateSetVolume(
   set: ExerciseSet,
   loadType: ExerciseLoadType,
-  mode: DumbbellVolumeMode = 'SINGLE_AS_ENTERED'
+  mode: DumbbellVolumeMode = 'SINGLE_AS_ENTERED',
+  bodyweightKg: number | null = null
 ): SetVolumeResult {
   if (!set.isCompleted) {
     return { weightedVolumeKg: null, bodyweightReps: null, additionalWeightVolumeKg: null, hasIncompleteData: true };
@@ -75,12 +76,17 @@ export function calculateSetVolume(
 
   if (loadType === 'BODYWEIGHT' || set.setType === 'BODYWEIGHT') {
     const bwReps = set.reps !== null && set.reps > 0 ? set.reps : null;
-    const addVol =
-      set.additionalWeightKg !== null && set.additionalWeightKg > 0 && set.reps !== null && set.reps > 0
-        ? set.additionalWeightKg * set.reps
+    const extraKg = set.additionalWeightKg !== null && set.additionalWeightKg > 0 ? set.additionalWeightKg : 0;
+    const addVol = extraKg > 0 && bwReps !== null ? extraKg * bwReps : null;
+    const baseBw = bodyweightKg !== null && bodyweightKg > 0 ? bodyweightKg : null;
+    const totalBwVol =
+      bwReps !== null
+        ? baseBw !== null
+          ? (baseBw + extraKg) * bwReps
+          : addVol
         : null;
     return {
-      weightedVolumeKg: addVol,
+      weightedVolumeKg: totalBwVol,
       bodyweightReps: bwReps,
       additionalWeightVolumeKg: addVol,
       hasIncompleteData: set.reps === null,
@@ -101,14 +107,15 @@ export function calculateSetVolume(
 
 export function calculateExerciseVolume(
   we: WorkoutExercise,
-  mode: DumbbellVolumeMode = 'SINGLE_AS_ENTERED'
+  mode: DumbbellVolumeMode = 'SINGLE_AS_ENTERED',
+  bodyweightKg: number | null = null
 ): number | null {
   if (we.hasNoPerformanceRecord || we.sets.length === 0) return null;
   let sum = 0;
   let any = false;
   for (const s of we.sets) {
     if (s.setType === 'WARMUP') continue;
-    const vol = calculateSetVolume(s, we.loadTypeSnapshot, mode).weightedVolumeKg;
+    const vol = calculateSetVolume(s, we.loadTypeSnapshot, mode, bodyweightKg).weightedVolumeKg;
     if (vol !== null) {
       sum += vol;
       any = true;
@@ -140,11 +147,12 @@ export function calculateExerciseTotalReps(we: WorkoutExercise): number | null {
 
 export function calculateWorkoutVolume(
   workout: Workout,
-  mode: DumbbellVolumeMode = 'SINGLE_AS_ENTERED'
+  mode: DumbbellVolumeMode = 'SINGLE_AS_ENTERED',
+  bodyweightKg: number | null = null
 ): number {
   let sum = 0;
   for (const we of workout.exercises) {
-    const v = calculateExerciseVolume(we, mode);
+    const v = calculateExerciseVolume(we, mode, bodyweightKg);
     if (v !== null) sum += v;
   }
   return sum;
@@ -294,7 +302,8 @@ export function compareExercisePerformance(
   previous: WorkoutExercise | null,
   previousDateEpochDay: number | null,
   existingRecords: PersonalRecord[],
-  mode: DumbbellVolumeMode = 'SINGLE_AS_ENTERED'
+  mode: DumbbellVolumeMode = 'SINGLE_AS_ENTERED',
+  bodyweightKg: number | null = null
 ): ExerciseComparison {
   const lt = current.loadTypeSnapshot;
   const prevLt = previous?.loadTypeSnapshot ?? lt;
@@ -341,8 +350,8 @@ export function compareExercisePerformance(
     };
   });
 
-  const prevVol = previous ? calculateExerciseVolume(previous, mode) : null;
-  const currVol = calculateExerciseVolume(current, mode);
+  const prevVol = previous ? calculateExerciseVolume(previous, mode, bodyweightKg) : null;
+  const currVol = calculateExerciseVolume(current, mode, bodyweightKg);
   const volDelta = prevVol !== null && currVol !== null ? currVol - prevVol : null;
   const volPct = prevVol !== null && prevVol > 0 && volDelta !== null ? (volDelta / prevVol) * 100 : null;
 
@@ -364,7 +373,7 @@ export function compareExercisePerformance(
       const pmr = prByType.get('MAX_REPS')?.value;
       if (mr !== null && pmr !== undefined && mr > pmr) achieved.add('MAX_REPS');
 
-      const sv = calculateSetVolume(s, lt, mode).weightedVolumeKg;
+      const sv = calculateSetVolume(s, lt, mode, bodyweightKg).weightedVolumeKg;
       const psv = prByType.get('MAX_SET_VOLUME')?.value;
       if (sv !== null && psv !== undefined && sv > psv) achieved.add('MAX_SET_VOLUME');
 
@@ -390,7 +399,8 @@ export function compareExercisePerformance(
 
 export function computeAllPersonalRecords(
   workouts: Workout[],
-  mode: DumbbellVolumeMode = 'SINGLE_AS_ENTERED'
+  mode: DumbbellVolumeMode = 'SINGLE_AS_ENTERED',
+  bodyweightKg: number | null = null
 ): PersonalRecord[] {
   const best = new Map<string, PersonalRecord>();
   let idSeq = 1;
@@ -443,7 +453,7 @@ export function computeAllPersonalRecords(
             achievedAtMillis: w.finishedAtMillis ?? w.startedAtMillis,
           });
         }
-        const sv = calculateSetVolume(s, lt, mode).weightedVolumeKg;
+        const sv = calculateSetVolume(s, lt, mode, bodyweightKg).weightedVolumeKg;
         if (sv !== null && sv > 0) {
           consider({
             exerciseId: we.exerciseId,
@@ -694,7 +704,8 @@ export function computeExerciseProgressCharts(
   exerciseName: string,
   workouts: Workout[],
   range: TimeRangeFilter,
-  mode: DumbbellVolumeMode
+  mode: DumbbellVolumeMode,
+  bodyweightKg: number | null = null
 ) {
   const normName = normalizeExerciseName(exerciseName);
   const filtered = filterWorkoutsByTimeRange(
@@ -720,7 +731,7 @@ export function computeExerciseProgressCharts(
       const valid = we.sets.filter((s) => s.isCompleted && s.setType !== 'WARMUP');
       const maxW = valid.map((s) => extractMaxWeight(s, lt)).filter((v): v is number => v !== null);
       const max1 = valid.map((s) => calculateBestSet1Rm(s, lt)).filter((v): v is number => v !== null);
-      const vol = calculateExerciseVolume(we, mode);
+      const vol = calculateExerciseVolume(we, mode, bodyweightKg);
       const reps = calculateExerciseTotalReps(we);
       if (maxW.length > 0) weightPoints.push({ dateEpochDay: w.dateEpochDay, label, value: Math.max(...maxW) });
       if (max1.length > 0) oneRmPoints.push({ dateEpochDay: w.dateEpochDay, label, value: Math.max(...max1) });
@@ -742,7 +753,8 @@ export interface RecentImprovement {
 export function computeRecentImprovements(
   workouts: Workout[],
   mode: DumbbellVolumeMode = 'SINGLE_AS_ENTERED',
-  limit = 6
+  limit = 6,
+  bodyweightKg: number | null = null
 ): RecentImprovement[] {
   const completed = workouts
     .filter((w) => w.status === 'COMPLETED')
@@ -777,7 +789,7 @@ export function computeRecentImprovements(
       }
       if (!prevWe || prevDate === null) continue;
 
-      const comp = compareExercisePerformance(currWe, prevWe, prevDate, [], mode);
+      const comp = compareExercisePerformance(currWe, prevWe, prevDate, [], mode, bodyweightKg);
       if (comp.volumeDeltaKg !== null && comp.volumeDeltaKg > 0.5) {
         seen.add(key);
         const pct = comp.volumeDeltaPercent !== null ? ` (+${Math.round(comp.volumeDeltaPercent)}%)` : '';
