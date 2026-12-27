@@ -44,6 +44,15 @@ export const BUILT_IN_EXERCISES: BuiltInExerciseSpec[] = [
     category: 'PULL',
   },
   {
+    name: 'Seated Cable Row (Lower Back)',
+    muscleGroup: 'BACK',
+    primaryMuscles: ['LOWER_BACK', 'LATS'],
+    secondaryMuscles: ['MID_BACK', 'REAR_DELTS', 'BICEPS', 'FOREARMS'],
+    equipment: 'CABLE',
+    category: 'PULL',
+    notes: 'Low pull toward lower abdomen / waist',
+  },
+  {
     name: 'Plate-Loaded Seated Row',
     muscleGroup: 'BACK',
     primaryMuscles: ['MID_BACK', 'LATS'],
