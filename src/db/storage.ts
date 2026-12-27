@@ -35,7 +35,45 @@ export function createInitialEmptyState(): IronLogState {
 
 function hydrateWithCatalogUpdates(stored: IronLogState): IronLogState {
   const base = createInitialEmptyState();
-  const exercises = [...stored.exercises];
+  const baseByKey = new Map(
+    base.exercises.map((e) => [`${normalizeExerciseName(e.name)}|${e.category}`, e])
+  );
+  const lowPullKey = `${normalizeExerciseName('Seated Cable Row (Low Pull / Lats)')}|PULL`;
+  const legacyLowPullKey = `${normalizeExerciseName('Seated Cable Row (Lower Back)')}|PULL`;
+  const seatedRowKey = `${normalizeExerciseName('Seated Row')}|PULL`;
+  const hasNewLowPullAlready = stored.exercises.some(
+    (e) => `${normalizeExerciseName(e.name)}|${e.category}` === lowPullKey
+  );
+
+  const exercises = stored.exercises.map((ex) => {
+    const key = `${normalizeExerciseName(ex.name)}|${ex.category}`;
+    if (!ex.isCustom && key === legacyLowPullKey && !hasNewLowPullAlready) {
+      const updated = baseByKey.get(lowPullKey);
+      if (updated) {
+        return {
+          ...ex,
+          name: updated.name,
+          normalizedName: updated.normalizedName,
+          primaryMuscles: [...updated.primaryMuscles],
+          secondaryMuscles: [...updated.secondaryMuscles],
+          notes: updated.notes,
+          updatedAt: Date.now(),
+        };
+      }
+    }
+    if (!ex.isCustom && key === seatedRowKey) {
+      const updated = baseByKey.get(seatedRowKey);
+      if (updated) {
+        return {
+          ...ex,
+          primaryMuscles: [...updated.primaryMuscles],
+          secondaryMuscles: [...updated.secondaryMuscles],
+        };
+      }
+    }
+    return ex;
+  });
+
   const existingKeys = new Set(
     exercises.map((e) => `${normalizeExerciseName(e.name)}|${e.category}`)
   );

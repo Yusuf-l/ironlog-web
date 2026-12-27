@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ironlog-pwa-v1-5-5';
+const CACHE_NAME = 'ironlog-pwa-v1-5-6';
 const CORE_ASSETS = [
   './',
   './index.html',

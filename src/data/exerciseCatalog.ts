@@ -39,18 +39,37 @@ export const BUILT_IN_EXERCISES: BuiltInExerciseSpec[] = [
     name: 'Seated Row',
     muscleGroup: 'BACK',
     primaryMuscles: ['MID_BACK', 'LATS'],
-    secondaryMuscles: ['REAR_DELTS', 'BICEPS', 'FOREARMS'],
+    secondaryMuscles: ['REAR_DELTS', 'LOWER_BACK', 'BICEPS', 'FOREARMS'],
     equipment: 'CABLE',
     category: 'PULL',
   },
   {
-    name: 'Seated Cable Row (Lower Back)',
+    name: 'Seated Cable Row (Low Pull / Lats)',
     muscleGroup: 'BACK',
-    primaryMuscles: ['LOWER_BACK', 'LATS'],
-    secondaryMuscles: ['MID_BACK', 'REAR_DELTS', 'BICEPS', 'FOREARMS'],
+    primaryMuscles: ['LATS'],
+    secondaryMuscles: ['MID_BACK', 'LOWER_BACK', 'REAR_DELTS', 'BICEPS', 'FOREARMS'],
     equipment: 'CABLE',
     category: 'PULL',
-    notes: 'Low pull toward lower abdomen / waist',
+    notes: 'Low pull toward lower abdomen / waist (lat-focused; lower back stabilizes)',
+  },
+  {
+    name: '45° Back Extension (Hyperextension)',
+    muscleGroup: 'BACK',
+    primaryMuscles: ['LOWER_BACK', 'GLUTES'],
+    secondaryMuscles: ['HAMSTRINGS'],
+    equipment: 'BODYWEIGHT',
+    category: 'PULL',
+    loadType: 'BODYWEIGHT',
+    notes: '45° bench hyperextension; add plate weight via BW + extra kg',
+  },
+  {
+    name: 'Cable Pull-Through',
+    muscleGroup: 'BACK',
+    primaryMuscles: ['LOWER_BACK', 'GLUTES'],
+    secondaryMuscles: ['HAMSTRINGS'],
+    equipment: 'CABLE',
+    category: 'PULL',
+    notes: 'Cable rope hip hinge between legs; spine-friendly lower back & glute builder',
   },
   {
     name: 'Plate-Loaded Seated Row',
@@ -398,6 +417,10 @@ export const BUILT_IN_EXERCISES: BuiltInExerciseSpec[] = [
 const BY_NAME = new Map<string, BuiltInExerciseSpec>(
   BUILT_IN_EXERCISES.map((s) => [normalizeExerciseName(s.name), s])
 );
+const lowPullRowSpec = BY_NAME.get(normalizeExerciseName('Seated Cable Row (Low Pull / Lats)'));
+if (lowPullRowSpec) {
+  BY_NAME.set(normalizeExerciseName('Seated Cable Row (Lower Back)'), lowPullRowSpec);
+}
 
 export function findCatalogSpec(name: string): BuiltInExerciseSpec | undefined {
   return BY_NAME.get(normalizeExerciseName(name));
