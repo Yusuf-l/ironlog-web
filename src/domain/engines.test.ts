@@ -135,6 +135,12 @@ describe('Volume, Drop Sets, Bodyweight & Incomplete records', () => {
     expect(countsBodyweightTowardVolume('45° Back Extension (Hyperextension)')).toBe(false);
     expect(countsBodyweightTowardVolume('Hanging Leg Raise')).toBe(false);
     expect(countsBodyweightTowardVolume('Ab Wheel Rollout')).toBe(false);
+    expect(countsBodyweightTowardVolume('Decline Crunch')).toBe(false);
+    expect(countsBodyweightTowardVolume('Incline Reverse Crunch')).toBe(false);
+    expect(countsBodyweightTowardVolume('Dragon Flag')).toBe(false);
+    expect(countsBodyweightTowardVolume('Hanging Knee Raise')).toBe(false);
+    expect(countsBodyweightTowardVolume('Hanging Oblique Knee Raise')).toBe(false);
+    expect(countsBodyweightTowardVolume('Hollow Body Hold')).toBe(false);
     expect(countsBodyweightTowardVolume('Bench Dips')).toBe(false);
     expect(countsBodyweightTowardVolume('Assisted Pull-ups')).toBe(false);
 
