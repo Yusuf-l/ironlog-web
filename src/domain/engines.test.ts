@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { matchesSplitForPlan } from '../components/WorkoutPlanModal';
 import {
   applyBackupRestore,
   buildBackupPayload,
@@ -315,5 +316,26 @@ describe('Android-Compatible JSON Backup, CSV & 4-Sheet XLSX Exports', () => {
     expect(decoded).toContain('Exercise Records');
     expect(decoded).toContain('Personal Records');
     expect(decoded).toContain('Progress Statistics');
+  });
+});
+
+describe('Workout Plan split exercise sorting', () => {
+  it('prioritizes Legs, Abs, Leg & Abs, Push, Pull, and custom combo splits accurately', () => {
+    const squat = { muscleGroup: 'LEGS' as const, category: 'LEG_ABS' as const };
+    const crunch = { muscleGroup: 'ABS' as const, category: 'LEG_ABS' as const };
+    const bench = { muscleGroup: 'CHEST' as const, category: 'PUSH' as const };
+    const pushdown = { muscleGroup: 'TRICEPS' as const, category: 'PUSH' as const };
+    const row = { muscleGroup: 'BACK' as const, category: 'PULL' as const };
+
+    expect(matchesSplitForPlan(squat, 'Legs', 'LEG_ABS')).toBe(true);
+    expect(matchesSplitForPlan(crunch, 'Legs', 'LEG_ABS')).toBe(false);
+    expect(matchesSplitForPlan(crunch, 'Abs', 'LEG_ABS')).toBe(true);
+    expect(matchesSplitForPlan(squat, 'Abs', 'LEG_ABS')).toBe(false);
+    expect(matchesSplitForPlan(squat, 'Leg & Abs', 'LEG_ABS')).toBe(true);
+    expect(matchesSplitForPlan(crunch, 'Leg & Abs', 'LEG_ABS')).toBe(true);
+    expect(matchesSplitForPlan(row, 'Leg & Abs', 'LEG_ABS')).toBe(false);
+    expect(matchesSplitForPlan(bench, 'Göğüs & Triceps', 'PUSH')).toBe(true);
+    expect(matchesSplitForPlan(pushdown, 'Göğüs & Triceps', 'PUSH')).toBe(true);
+    expect(matchesSplitForPlan(row, 'Göğüs & Triceps', 'PUSH')).toBe(false);
   });
 });

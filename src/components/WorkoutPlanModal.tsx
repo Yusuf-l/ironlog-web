@@ -4,6 +4,8 @@ import {
   CATEGORY_META,
   EQUIPMENT_LABEL,
   Exercise,
+  MUSCLE_GROUP_LABEL,
+  MuscleGroup,
   WorkoutCategory,
   WorkoutPlan,
 } from '../types/models';
@@ -26,6 +28,8 @@ const SPLIT_PRESETS: { label: string; category: WorkoutCategory }[] = [
   { label: 'Push', category: 'PUSH' },
   { label: 'Pull', category: 'PULL' },
   { label: 'Leg & Abs', category: 'LEG_ABS' },
+  { label: 'Legs', category: 'LEG_ABS' },
+  { label: 'Abs', category: 'LEG_ABS' },
   { label: 'Chest', category: 'PUSH' },
   { label: 'Back', category: 'PULL' },
   { label: 'Shoulders', category: 'PUSH' },
@@ -36,18 +40,64 @@ const SPLIT_PRESETS: { label: string; category: WorkoutCategory }[] = [
 ];
 
 function inferCategoryFromLabel(label: string, fallback: WorkoutCategory): WorkoutCategory {
-  const l = label.trim().toLowerCase();
+  const l = label.trim().toLowerCase().replace(/ı/g, 'i');
   if (!l) return fallback;
   if (l.includes('pull') || l.includes('back') || l.includes('sırt') || l.includes('sirt') || l.includes('bicep')) {
     return 'PULL';
   }
-  if (l.includes('leg') || l.includes('bacak') || l.includes('abs') || l.includes('karın') || l.includes('karin') || l.includes('lower')) {
+  if (l.includes('leg') || l.includes('bacak') || l.includes('abs') || l.includes('core') || l.includes('karın') || l.includes('karin') || l.includes('lower')) {
     return 'LEG_ABS';
   }
   if (l.includes('push') || l.includes('chest') || l.includes('göğüs') || l.includes('gogus') || l.includes('shoulder') || l.includes('omuz') || l.includes('tricep')) {
     return 'PUSH';
   }
   return fallback;
+}
+
+export function matchesSplitForPlan(
+  exercise: Pick<Exercise, 'muscleGroup' | 'category'>,
+  splitLabel: string,
+  fallbackCategory: WorkoutCategory
+): boolean {
+  const l = splitLabel.trim().toLowerCase().replace(/ı/g, 'i');
+  if (!l || l.includes('full body') || l.includes('fullbody') || l.includes('tüm vücut') || l.includes('tum vucut')) {
+    return false;
+  }
+
+  const targetGroups = new Set<MuscleGroup>();
+  if (l.includes('chest') || l.includes('göğüs') || l.includes('gogus')) targetGroups.add('CHEST');
+  if (l.includes('back') || l.includes('sırt') || l.includes('sirt')) targetGroups.add('BACK');
+  if (l.includes('shoulder') || l.includes('delt') || l.includes('omuz')) targetGroups.add('SHOULDERS');
+  if (l.includes('bicep')) targetGroups.add('BICEPS');
+  if (l.includes('tricep')) targetGroups.add('TRICEPS');
+  if (l.includes('arm') || l.includes('kol')) {
+    targetGroups.add('BICEPS');
+    targetGroups.add('TRICEPS');
+  }
+  if (l.includes('leg') || l.includes('bacak') || l.includes('quad') || l.includes('hamstring') || l.includes('glute') || l.includes('calf')) {
+    targetGroups.add('LEGS');
+  }
+  if (l.includes('abs') || l.includes('core') || l.includes('karın') || l.includes('karin')) {
+    targetGroups.add('ABS');
+  }
+  if (l.includes('lower')) {
+    targetGroups.add('LEGS');
+    targetGroups.add('ABS');
+  }
+  if (l.includes('upper')) {
+    targetGroups.add('CHEST');
+    targetGroups.add('BACK');
+    targetGroups.add('SHOULDERS');
+    targetGroups.add('BICEPS');
+    targetGroups.add('TRICEPS');
+  }
+
+  if (targetGroups.size > 0) {
+    return targetGroups.has(exercise.muscleGroup);
+  }
+
+  const resolvedCategory = inferCategoryFromLabel(l, fallbackCategory);
+  return exercise.category === resolvedCategory;
 }
 
 export const WorkoutPlanModal: React.FC<Props> = ({
@@ -95,11 +145,24 @@ export const WorkoutPlanModal: React.FC<Props> = ({
       if (!q) return true;
       return (
         e.name.toLowerCase().includes(q) ||
+        MUSCLE_GROUP_LABEL[e.muscleGroup].toLowerCase().includes(q) ||
         EQUIPMENT_LABEL[e.equipment].toLowerCase().includes(q) ||
         CATEGORY_META[e.category].label.toLowerCase().includes(q)
       );
     });
   }, [activeExercises, query]);
+
+  const { matchingExercises, otherExercises } = useMemo(() => {
+    const matching: Exercise[] = [];
+    const other: Exercise[] = [];
+    for (const ex of filtered) {
+      if (matchesSplitForPlan(ex, splitLabel, category)) matching.push(ex);
+      else other.push(ex);
+    }
+    return { matchingExercises: matching, otherExercises: other };
+  }, [filtered, splitLabel, category]);
+
+  const activeSplitHeader = splitLabel.trim() || CATEGORY_META[category].label;
 
   if (!open) return null;
 
@@ -246,30 +309,69 @@ export const WorkoutPlanModal: React.FC<Props> = ({
                 className="w-full rounded-xl bg-slate-950 border border-slate-800 pl-9 pr-3 py-2 text-xs text-white focus:border-sky-500 focus:outline-none"
               />
             </div>
-            <div className="max-h-52 overflow-y-auto space-y-1.5 pr-0.5">
-              {filtered.map((ex) => {
-                const picked = selectedIds.includes(ex.id);
-                return (
-                  <button
-                    key={ex.id}
-                    type="button"
-                    onClick={() => toggleId(ex.id)}
-                    className={`w-full text-left px-3 py-2 rounded-xl border text-xs flex items-center justify-between gap-2 transition ${
-                      picked
-                        ? 'bg-sky-500/15 border-sky-400/60 text-white'
-                        : 'bg-slate-950 border-slate-800 text-slate-300'
-                    }`}
-                  >
-                    <div className="min-w-0">
-                      <div className="font-semibold truncate">{ex.name}</div>
-                      <div className="text-[10px] text-slate-400">
-                        {CATEGORY_META[ex.category].label} · {EQUIPMENT_LABEL[ex.equipment]}
-                      </div>
+            <div className="max-h-56 overflow-y-auto space-y-1.5 pr-0.5">
+              {matchingExercises.length > 0 && (
+                <>
+                  <div className="text-[10px] font-bold uppercase tracking-wider text-sky-400 pt-0.5">
+                    {activeSplitHeader} Exercises ({matchingExercises.length})
+                  </div>
+                  {matchingExercises.map((ex) => {
+                    const picked = selectedIds.includes(ex.id);
+                    return (
+                      <button
+                        key={ex.id}
+                        type="button"
+                        onClick={() => toggleId(ex.id)}
+                        className={`w-full text-left px-3 py-2 rounded-xl border text-xs flex items-center justify-between gap-2 transition ${
+                          picked
+                            ? 'bg-sky-500/15 border-sky-400/60 text-white'
+                            : 'bg-slate-950 border-slate-800 text-slate-300'
+                        }`}
+                      >
+                        <div className="min-w-0">
+                          <div className="font-semibold truncate">{ex.name}</div>
+                          <div className="text-[10px] text-slate-400">
+                            {MUSCLE_GROUP_LABEL[ex.muscleGroup]} · {CATEGORY_META[ex.category].label} · {EQUIPMENT_LABEL[ex.equipment]}
+                          </div>
+                        </div>
+                        {picked && <Check className="w-4 h-4 text-sky-400 shrink-0" />}
+                      </button>
+                    );
+                  })}
+                </>
+              )}
+              {otherExercises.length > 0 && (
+                <>
+                  {matchingExercises.length > 0 && (
+                    <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500 pt-2">
+                      Other Exercises ({otherExercises.length})
                     </div>
-                    {picked && <Check className="w-4 h-4 text-sky-400 shrink-0" />}
-                  </button>
-                );
-              })}
+                  )}
+                  {otherExercises.map((ex) => {
+                    const picked = selectedIds.includes(ex.id);
+                    return (
+                      <button
+                        key={ex.id}
+                        type="button"
+                        onClick={() => toggleId(ex.id)}
+                        className={`w-full text-left px-3 py-2 rounded-xl border text-xs flex items-center justify-between gap-2 transition ${
+                          picked
+                            ? 'bg-sky-500/15 border-sky-400/60 text-white'
+                            : 'bg-slate-950 border-slate-800 text-slate-300'
+                        }`}
+                      >
+                        <div className="min-w-0">
+                          <div className="font-semibold truncate">{ex.name}</div>
+                          <div className="text-[10px] text-slate-400">
+                            {MUSCLE_GROUP_LABEL[ex.muscleGroup]} · {CATEGORY_META[ex.category].label} · {EQUIPMENT_LABEL[ex.equipment]}
+                          </div>
+                        </div>
+                        {picked && <Check className="w-4 h-4 text-sky-400 shrink-0" />}
+                      </button>
+                    );
+                  })}
+                </>
+              )}
             </div>
           </div>
 
