@@ -16,6 +16,7 @@ import {
   computeAllPersonalRecords,
   computeRecentImprovements,
   computeWeeklyMuscleAnatomy,
+  countsBodyweightTowardVolume,
   formatSetSummary,
   resolveWorkoutCycle,
 } from './engines';
@@ -121,6 +122,42 @@ describe('Volume, Drop Sets, Bodyweight & Incomplete records', () => {
     const pureBw = makeSet({ setType: 'BODYWEIGHT', weightKg: null, additionalWeightKg: null, reps: 10 });
     expect(calculateSetVolume(pureBw, 'BODYWEIGHT', 'SINGLE_AS_ENTERED', 79).weightedVolumeKg).toBe(790);
     expect(formatSetSummary(pureBw, 'BODYWEIGHT')).toBe('BW × 10 reps');
+
+    // Only suspended bar/dip exercises add settings BW to total volume
+    expect(countsBodyweightTowardVolume('Pull-ups')).toBe(true);
+    expect(countsBodyweightTowardVolume('Dips')).toBe(true);
+    expect(countsBodyweightTowardVolume('Muscle-up')).toBe(true);
+    expect(countsBodyweightTowardVolume('Weighted Chin-ups')).toBe(true);
+    expect(countsBodyweightTowardVolume('Geniş Barfiks')).toBe(true);
+    expect(countsBodyweightTowardVolume('Push-ups')).toBe(false);
+    expect(countsBodyweightTowardVolume('Diamond Push-ups')).toBe(false);
+    expect(countsBodyweightTowardVolume('45° Back Extension (Hyperextension)')).toBe(false);
+    expect(countsBodyweightTowardVolume('Hanging Leg Raise')).toBe(false);
+    expect(countsBodyweightTowardVolume('Ab Wheel Rollout')).toBe(false);
+    expect(countsBodyweightTowardVolume('Bench Dips')).toBe(false);
+    expect(countsBodyweightTowardVolume('Assisted Pull-ups')).toBe(false);
+
+    const pullUps = makeWe({
+      exerciseNameSnapshot: 'Pull-ups',
+      loadTypeSnapshot: 'BODYWEIGHT',
+      sets: [pureBw],
+    });
+    expect(calculateExerciseVolume(pullUps, 'SINGLE_AS_ENTERED', 79)).toBe(790);
+
+    const pushUps = makeWe({
+      exerciseNameSnapshot: 'Push-ups',
+      loadTypeSnapshot: 'BODYWEIGHT',
+      sets: [pureBw],
+    });
+    expect(calculateExerciseVolume(pushUps, 'SINGLE_AS_ENTERED', 79)).toBeNull();
+
+    const backExtWeighted = makeWe({
+      exerciseNameSnapshot: '45° Back Extension (Hyperextension)',
+      loadTypeSnapshot: 'BODYWEIGHT',
+      sets: [bw],
+    });
+    // Only the 10 kg plate counts toward volume, not 79 kg bodyweight
+    expect(calculateExerciseVolume(backExtWeighted, 'SINGLE_AS_ENTERED', 79)).toBe(120);
   });
 
   it('does not treat no-record exercises as zero volume', () => {

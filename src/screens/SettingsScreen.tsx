@@ -267,7 +267,7 @@ export const SettingsScreen: React.FC<Props> = ({
             <div>
               <div className="text-xs font-semibold text-white">Bodyweight (BW)</div>
               <div className="text-[11px] text-slate-400">
-                Used for Bodyweight exercise volume while sets still show as BW
+                Added to volume only for full-BW bar/dip moves (Pull-ups, Chin-ups, Dips, Muscle-up); sets still show as BW
               </div>
             </div>
             {state.settings.bodyweightKg !== null && (
@@ -483,7 +483,7 @@ export const SettingsScreen: React.FC<Props> = ({
 
       {/* App Footer */}
       <div className="text-center text-[11px] text-slate-500 pt-2">
-        IronLog PWA v1.5.6 · 100% Offline-First · Zero Cloud Tracking
+        IronLog PWA v1.5.7 · 100% Offline-First · Zero Cloud Tracking
       </div>
 
       {/* Restore Conflict Preview Modal */}

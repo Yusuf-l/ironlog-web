@@ -42,11 +42,28 @@ export interface SetVolumeResult {
   hasIncompleteData: boolean;
 }
 
+const FULL_BW_SUSPENDED_REGEX = /\b(pull[\s-]?ups?|chin[\s-]?ups?|muscle[\s-]?ups?|barfiks|dips?)\b/;
+const EXCLUDED_PARTIAL_BW_REGEX = /\b(assisted|bench\s+dips?|australian)\b/;
+
+/**
+ * Only full-bodyweight suspended bar & dip movements (Pull-ups, Chin-ups, Dips, Muscle-up
+ * and their derivatives) include Settings bodyweightKg in lifted volume.
+ * Other bodyweight exercises (Push-ups, Back Extension, Hanging Leg Raise, Ab Wheel, etc.)
+ * still show as BW / BW + extra kg, but only extra weight counts toward lifted volume.
+ */
+export function countsBodyweightTowardVolume(exerciseName: string): boolean {
+  const norm = exerciseName.trim().toLowerCase().replace(/ı/g, 'i');
+  if (!norm) return false;
+  if (EXCLUDED_PARTIAL_BW_REGEX.test(norm)) return false;
+  return FULL_BW_SUSPENDED_REGEX.test(norm);
+}
+
 export function calculateSetVolume(
   set: ExerciseSet,
   loadType: ExerciseLoadType,
   mode: DumbbellVolumeMode = 'SINGLE_AS_ENTERED',
-  bodyweightKg: number | null = null
+  bodyweightKg: number | null = null,
+  includeBodyweightInVolume = true
 ): SetVolumeResult {
   if (!set.isCompleted) {
     return { weightedVolumeKg: null, bodyweightReps: null, additionalWeightVolumeKg: null, hasIncompleteData: true };
@@ -78,7 +95,7 @@ export function calculateSetVolume(
     const bwReps = set.reps !== null && set.reps > 0 ? set.reps : null;
     const extraKg = set.additionalWeightKg !== null && set.additionalWeightKg > 0 ? set.additionalWeightKg : 0;
     const addVol = extraKg > 0 && bwReps !== null ? extraKg * bwReps : null;
-    const baseBw = bodyweightKg !== null && bodyweightKg > 0 ? bodyweightKg : null;
+    const baseBw = includeBodyweightInVolume && bodyweightKg !== null && bodyweightKg > 0 ? bodyweightKg : null;
     const totalBwVol =
       bwReps !== null
         ? baseBw !== null
@@ -111,11 +128,12 @@ export function calculateExerciseVolume(
   bodyweightKg: number | null = null
 ): number | null {
   if (we.hasNoPerformanceRecord || we.sets.length === 0) return null;
+  const includeBw = countsBodyweightTowardVolume(we.exerciseNameSnapshot);
   let sum = 0;
   let any = false;
   for (const s of we.sets) {
     if (s.setType === 'WARMUP') continue;
-    const vol = calculateSetVolume(s, we.loadTypeSnapshot, mode, bodyweightKg).weightedVolumeKg;
+    const vol = calculateSetVolume(s, we.loadTypeSnapshot, mode, bodyweightKg, includeBw).weightedVolumeKg;
     if (vol !== null) {
       sum += vol;
       any = true;
@@ -373,7 +391,13 @@ export function compareExercisePerformance(
       const pmr = prByType.get('MAX_REPS')?.value;
       if (mr !== null && pmr !== undefined && mr > pmr) achieved.add('MAX_REPS');
 
-      const sv = calculateSetVolume(s, lt, mode, bodyweightKg).weightedVolumeKg;
+      const sv = calculateSetVolume(
+        s,
+        lt,
+        mode,
+        bodyweightKg,
+        countsBodyweightTowardVolume(current.exerciseNameSnapshot)
+      ).weightedVolumeKg;
       const psv = prByType.get('MAX_SET_VOLUME')?.value;
       if (sv !== null && psv !== undefined && sv > psv) achieved.add('MAX_SET_VOLUME');
 
@@ -453,7 +477,13 @@ export function computeAllPersonalRecords(
             achievedAtMillis: w.finishedAtMillis ?? w.startedAtMillis,
           });
         }
-        const sv = calculateSetVolume(s, lt, mode, bodyweightKg).weightedVolumeKg;
+        const sv = calculateSetVolume(
+          s,
+          lt,
+          mode,
+          bodyweightKg,
+          countsBodyweightTowardVolume(we.exerciseNameSnapshot)
+        ).weightedVolumeKg;
         if (sv !== null && sv > 0) {
           consider({
             exerciseId: we.exerciseId,
