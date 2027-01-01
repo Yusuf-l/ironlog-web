@@ -46,11 +46,50 @@ const FULL_BW_SUSPENDED_REGEX = /\b(pull[\s-]?ups?|chin[\s-]?ups?|muscle[\s-]?up
 const EXCLUDED_PARTIAL_BW_REGEX = /\b(assisted|bench\s+dips?|australian)\b/;
 const TIMED_HOLD_EXERCISE_REGEX = /\b(hold|holds|plank|planks|dead\s*hang|wall\s*sit|l-?sit)\b/;
 
+export type CardioExerciseType =
+  | 'NONE'
+  | 'INDOOR_RUNNING'
+  | 'OUTDOOR_RUNNING'
+  | 'JUMP_ROPE'
+  | 'GENERAL_CARDIO';
+
 export function isTimedHoldExercise(exerciseName: string | null | undefined): boolean {
   if (!exerciseName) return false;
   const norm = exerciseName.trim().toLowerCase().replace(/ı/g, 'i');
   if (!norm) return false;
   return TIMED_HOLD_EXERCISE_REGEX.test(norm);
+}
+
+export function detectCardioType(
+  exerciseName: string | null | undefined,
+  category?: WorkoutCategory
+): CardioExerciseType {
+  const norm = (exerciseName ?? '').trim().toLowerCase().replace(/ı/g, 'i');
+  if (norm.includes('indoor run') || norm.includes('treadmill') || norm.includes('kosu bandi') || norm.includes('koşu band')) {
+    return 'INDOOR_RUNNING';
+  }
+  if (norm.includes('outdoor run') || norm.includes('acik hava kosu') || norm.includes('açık hava koşu')) {
+    return 'OUTDOOR_RUNNING';
+  }
+  if (norm.includes('jump rope') || norm.includes('skipping') || norm.includes('ip atla')) {
+    return 'JUMP_ROPE';
+  }
+  if (
+    category === 'CARDIO' ||
+    ['running', 'cycling', 'rowing', 'elliptical', 'stairmaster', 'cardio', 'kardiyo', 'kardio'].some((k) =>
+      norm.includes(k)
+    )
+  ) {
+    return 'GENERAL_CARDIO';
+  }
+  return 'NONE';
+}
+
+export function formatDuration(seconds: number | null | undefined): string {
+  if (seconds === null || seconds === undefined || seconds <= 0) return '—';
+  if (seconds < 60) return `${seconds}s`;
+  if (seconds % 60 === 0) return `${seconds / 60} min`;
+  return `${Math.floor(seconds / 60)}m ${seconds % 60}s`;
 }
 
 /**
@@ -75,6 +114,19 @@ export function calculateSetVolume(
 ): SetVolumeResult {
   if (!set.isCompleted) {
     return { weightedVolumeKg: null, bodyweightReps: null, additionalWeightVolumeKg: null, hasIncompleteData: true };
+  }
+  const hasCardioMetrics =
+    (set.durationSeconds ?? null) !== null ||
+    (set.speedKmh ?? null) !== null ||
+    (set.inclinePercent ?? null) !== null ||
+    (set.distanceKm ?? null) !== null;
+  if (hasCardioMetrics && set.weightKg === null && set.additionalWeightKg === null && set.setType !== 'DROP_SET') {
+    return {
+      weightedVolumeKg: null,
+      bodyweightReps: set.reps !== null && set.reps > 0 ? set.reps : null,
+      additionalWeightVolumeKg: null,
+      hasIncompleteData: false,
+    };
   }
   const mult = dumbbellMultiplier(loadType, mode);
 
@@ -169,6 +221,7 @@ export function calculateExerciseVolume(
   bodyweightKg: number | null = null
 ): number | null {
   if (we.hasNoPerformanceRecord || we.sets.length === 0) return null;
+  if (detectCardioType(we.exerciseNameSnapshot) !== 'NONE') return null;
   const includeBw = countsBodyweightTowardVolume(we.exerciseNameSnapshot);
   let sum = 0;
   let any = false;
@@ -220,8 +273,38 @@ export function calculateWorkoutVolume(
 export function formatSetSummary(
   set: ExerciseSet,
   loadType: ExerciseLoadType,
-  isTimed = false
+  isTimed = false,
+  cardioType: CardioExerciseType = 'NONE'
 ): string {
+  const hasCardioFields =
+    (set.durationSeconds ?? null) !== null ||
+    (set.speedKmh ?? null) !== null ||
+    (set.inclinePercent ?? null) !== null ||
+    (set.distanceKm ?? null) !== null;
+  if (cardioType !== 'NONE' || (hasCardioFields && set.weightKg === null && set.additionalWeightKg === null && set.setType !== 'DROP_SET')) {
+    const parts: string[] = [];
+    if (cardioType === 'JUMP_ROPE') {
+      if (set.reps !== null && set.reps > 0) parts.push(`${set.reps} reps`);
+      if (set.durationSeconds !== null && set.durationSeconds !== undefined && set.durationSeconds > 0) {
+        parts.push(formatDuration(set.durationSeconds));
+      }
+    } else {
+      if (set.durationSeconds !== null && set.durationSeconds !== undefined && set.durationSeconds > 0) {
+        parts.push(formatDuration(set.durationSeconds));
+      }
+      if (set.speedKmh !== null && set.speedKmh !== undefined && set.speedKmh > 0) {
+        parts.push(`${formatWeight(set.speedKmh)} km/h`);
+      }
+      if (set.inclinePercent !== null && set.inclinePercent !== undefined && set.inclinePercent > 0) {
+        parts.push(`${formatWeight(set.inclinePercent)}% incl`);
+      }
+      if (set.distanceKm !== null && set.distanceKm !== undefined && set.distanceKm > 0) {
+        parts.push(`${formatWeight(set.distanceKm)} km`);
+      }
+      if (set.reps !== null && set.reps > 0) parts.push(`${set.reps} reps`);
+    }
+    return parts.join(' · ') || 'Cardio set';
+  }
   if (set.setType === 'DROP_SET' && set.stages.length > 0) {
     const ordered = [...set.stages].sort((a, b) => a.stageOrder - b.stageOrder);
     if (loadType === 'BODYWEIGHT') {
@@ -325,7 +408,7 @@ export interface CycleStatus {
 
 export function resolveWorkoutCycle(workouts: Workout[]): CycleStatus {
   const completed = workouts
-    .filter((w) => w.status === 'COMPLETED')
+    .filter((w) => w.status === 'COMPLETED' && DEFAULT_CYCLE.includes(w.category))
     .sort((a, b) => b.dateEpochDay - a.dateEpochDay || (b.finishedAtMillis ?? b.startedAtMillis) - (a.finishedAtMillis ?? a.startedAtMillis));
   const last = completed[0];
   if (!last) {
@@ -395,6 +478,7 @@ export function compareExercisePerformance(
   const lt = current.loadTypeSnapshot;
   const prevLt = previous?.loadTypeSnapshot ?? lt;
   const isTimed = isTimedHoldExercise(current.exerciseNameSnapshot);
+  const cardioType = detectCardioType(current.exerciseNameSnapshot);
   const prevSets = (previous?.sets ?? []).filter((s) => s.setType !== 'WARMUP').sort((a, b) => a.setNumber - b.setNumber);
   const currSets = [...current.sets].filter((s) => s.setType !== 'WARMUP').sort((a, b) => a.setNumber - b.setNumber);
 
@@ -403,7 +487,7 @@ export function compareExercisePerformance(
       ? []
       : previous.hasNoPerformanceRecord || prevSets.length === 0
       ? [`No performance record (${previous.notes || 'notes only'})`]
-      : prevSets.map((s) => formatSetSummary(s, prevLt, isTimed));
+      : prevSets.map((s) => formatSetSummary(s, prevLt, isTimed, cardioType));
 
   const setComparisons: SetComparison[] = currSets.map((cs, i) => {
     const ps = prevSets[i] ?? null;
@@ -431,7 +515,7 @@ export function compareExercisePerformance(
 
     return {
       setNumber: cs.setNumber,
-      previousSummary: ps ? formatSetSummary(ps, prevLt, isTimed) : null,
+      previousSummary: ps ? formatSetSummary(ps, prevLt, isTimed, cardioType) : null,
       weightDeltaKg: wDelta,
       repsDelta: rDelta,
       direction,
@@ -685,8 +769,10 @@ export function computeWeeklyMuscleAnatomy(
   const contribs = new Map<TargetMuscle, MuscleContribution[]>();
 
   for (const w of inRange) {
+    if (w.category === 'CARDIO') continue;
     for (const we of w.exercises) {
       if (we.hasNoPerformanceRecord) continue;
+      if (detectCardioType(we.exerciseNameSnapshot) !== 'NONE') continue;
       const workingSets = we.sets.filter(
         (s) => s.isCompleted && s.setType !== 'WARMUP' && (s.reps !== null || s.weightKg !== null || s.stages.length > 0)
       ).length;

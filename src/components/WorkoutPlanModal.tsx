@@ -28,6 +28,7 @@ const SPLIT_PRESETS: { label: string; category: WorkoutCategory }[] = [
   { label: 'Push', category: 'PUSH' },
   { label: 'Pull', category: 'PULL' },
   { label: 'Leg & Abs', category: 'LEG_ABS' },
+  { label: 'Cardio', category: 'CARDIO' },
   { label: 'Legs', category: 'LEG_ABS' },
   { label: 'Abs', category: 'LEG_ABS' },
   { label: 'Chest', category: 'PUSH' },
@@ -42,6 +43,9 @@ const SPLIT_PRESETS: { label: string; category: WorkoutCategory }[] = [
 function inferCategoryFromLabel(label: string, fallback: WorkoutCategory): WorkoutCategory {
   const l = label.trim().toLowerCase().replace(/ı/g, 'i');
   if (!l) return fallback;
+  if (l.includes('cardio') || l.includes('kardiyo') || l.includes('kardio') || l.includes('run') || l.includes('kosu') || l.includes('koşu') || l.includes('jump rope') || l.includes('ip')) {
+    return 'CARDIO';
+  }
   if (l.includes('pull') || l.includes('back') || l.includes('sırt') || l.includes('sirt') || l.includes('bicep')) {
     return 'PULL';
   }

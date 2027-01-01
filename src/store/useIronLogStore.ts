@@ -7,9 +7,10 @@ import {
   requestPersistentStorage,
   saveIronLogState,
 } from '../db/storage';
-import { computeAllPersonalRecords, diffNewPersonalRecords } from '../domain/engines';
+import { computeAllPersonalRecords, detectCardioType, diffNewPersonalRecords } from '../domain/engines';
 import {
   AchievedPrAlert,
+  CATEGORY_META,
   DropSetStage,
   DumbbellVolumeMode,
   EquipmentType,
@@ -273,7 +274,7 @@ export function useIronLogStore() {
         };
         return { ...prev, workouts: [workout, ...prev.workouts], nextId };
       });
-      showToast(`Started ${category === 'LEG_ABS' ? 'Leg & Abs' : category === 'PUSH' ? 'Push' : 'Pull'} workout`);
+      showToast(`Started ${CATEGORY_META[category].label} workout`);
       return createdId;
     },
     [commit, showToast]
@@ -288,6 +289,7 @@ export function useIronLogStore() {
         const weId = nextId++;
         const firstSetId = nextId++;
 
+        const cardioType = detectCardioType(exercise.name, exercise.category);
         const suggestedSet: ExerciseSet = firstPrevSet
           ? {
               ...firstPrevSet,
@@ -297,6 +299,82 @@ export function useIronLogStore() {
               isCompleted: true,
               createdAt: Date.now(),
               stages: firstPrevSet.stages.map((st) => ({ ...st, id: nextId++, setId: firstSetId })),
+            }
+          : cardioType === 'INDOOR_RUNNING'
+          ? {
+              id: firstSetId,
+              workoutExerciseId: weId,
+              setNumber: 1,
+              setType: 'NORMAL',
+              weightKg: null,
+              additionalWeightKg: null,
+              reps: null,
+              durationSeconds: 20 * 60,
+              speedKmh: 8,
+              inclinePercent: 1,
+              distanceKm: null,
+              isApproximate: false,
+              isCompleted: true,
+              notes: '',
+              createdAt: Date.now(),
+              stages: [],
+            }
+          : cardioType === 'OUTDOOR_RUNNING'
+          ? {
+              id: firstSetId,
+              workoutExerciseId: weId,
+              setNumber: 1,
+              setType: 'NORMAL',
+              weightKg: null,
+              additionalWeightKg: null,
+              reps: null,
+              durationSeconds: 20 * 60,
+              speedKmh: 9,
+              inclinePercent: null,
+              distanceKm: 3,
+              isApproximate: false,
+              isCompleted: true,
+              notes: '',
+              createdAt: Date.now(),
+              stages: [],
+            }
+          : cardioType === 'JUMP_ROPE'
+          ? {
+              id: firstSetId,
+              workoutExerciseId: weId,
+              setNumber: 1,
+              setType: 'BODYWEIGHT',
+              weightKg: null,
+              additionalWeightKg: null,
+              reps: 100,
+              durationSeconds: 60,
+              speedKmh: null,
+              inclinePercent: null,
+              distanceKm: null,
+              isApproximate: false,
+              isCompleted: true,
+              notes: '',
+              createdAt: Date.now(),
+              stages: [],
+            }
+          : cardioType === 'GENERAL_CARDIO'
+          ? {
+              id: firstSetId,
+              workoutExerciseId: weId,
+              setNumber: 1,
+              setType: 'NORMAL',
+              weightKg: null,
+              additionalWeightKg: null,
+              reps: null,
+              durationSeconds: 15 * 60,
+              speedKmh: null,
+              inclinePercent: null,
+              distanceKm: null,
+              isApproximate: false,
+              isCompleted: true,
+              notes: '',
+              createdAt: Date.now(),
+              stages: [],
             }
           : {
               id: firstSetId,
@@ -500,20 +578,79 @@ export function useIronLogStore() {
               stages: lastCurr.stages.map((st) => ({ ...st, id: alloc(), setId: newSetId })),
             };
           } else {
-            newSet = {
-              id: newSetId,
-              workoutExerciseId: weId,
-              setNumber: nextNum,
-              setType: we.loadTypeSnapshot === 'BODYWEIGHT' ? 'BODYWEIGHT' : 'NORMAL',
-              weightKg: we.loadTypeSnapshot === 'BODYWEIGHT' ? null : 20,
-              additionalWeightKg: null,
-              reps: 10,
-              isApproximate: false,
-              isCompleted: true,
-              notes: '',
-              createdAt: Date.now(),
-              stages: [],
-            };
+            const cardioType = detectCardioType(we.exerciseNameSnapshot, w.category);
+            newSet =
+              cardioType === 'INDOOR_RUNNING'
+                ? {
+                    id: newSetId,
+                    workoutExerciseId: weId,
+                    setNumber: nextNum,
+                    setType: 'NORMAL',
+                    weightKg: null,
+                    additionalWeightKg: null,
+                    reps: null,
+                    durationSeconds: 20 * 60,
+                    speedKmh: 8,
+                    inclinePercent: 1,
+                    distanceKm: null,
+                    isApproximate: false,
+                    isCompleted: true,
+                    notes: '',
+                    createdAt: Date.now(),
+                    stages: [],
+                  }
+                : cardioType === 'OUTDOOR_RUNNING'
+                ? {
+                    id: newSetId,
+                    workoutExerciseId: weId,
+                    setNumber: nextNum,
+                    setType: 'NORMAL',
+                    weightKg: null,
+                    additionalWeightKg: null,
+                    reps: null,
+                    durationSeconds: 20 * 60,
+                    speedKmh: 9,
+                    inclinePercent: null,
+                    distanceKm: 3,
+                    isApproximate: false,
+                    isCompleted: true,
+                    notes: '',
+                    createdAt: Date.now(),
+                    stages: [],
+                  }
+                : cardioType === 'JUMP_ROPE'
+                ? {
+                    id: newSetId,
+                    workoutExerciseId: weId,
+                    setNumber: nextNum,
+                    setType: 'BODYWEIGHT',
+                    weightKg: null,
+                    additionalWeightKg: null,
+                    reps: 100,
+                    durationSeconds: 60,
+                    speedKmh: null,
+                    inclinePercent: null,
+                    distanceKm: null,
+                    isApproximate: false,
+                    isCompleted: true,
+                    notes: '',
+                    createdAt: Date.now(),
+                    stages: [],
+                  }
+                : {
+                    id: newSetId,
+                    workoutExerciseId: weId,
+                    setNumber: nextNum,
+                    setType: we.loadTypeSnapshot === 'BODYWEIGHT' ? 'BODYWEIGHT' : 'NORMAL',
+                    weightKg: we.loadTypeSnapshot === 'BODYWEIGHT' ? null : 20,
+                    additionalWeightKg: null,
+                    reps: 10,
+                    isApproximate: false,
+                    isCompleted: true,
+                    notes: '',
+                    createdAt: Date.now(),
+                    stages: [],
+                  };
           }
 
           return { ...we, hasNoPerformanceRecord: false, sets: [...we.sets, newSet] };
@@ -552,7 +689,21 @@ export function useIronLogStore() {
       workoutId: number,
       weId: number,
       setId: number,
-      patch: Partial<Pick<ExerciseSet, 'weightKg' | 'additionalWeightKg' | 'reps' | 'setType' | 'isApproximate' | 'notes'>>
+      patch: Partial<
+        Pick<
+          ExerciseSet,
+          | 'weightKg'
+          | 'additionalWeightKg'
+          | 'reps'
+          | 'durationSeconds'
+          | 'speedKmh'
+          | 'inclinePercent'
+          | 'distanceKm'
+          | 'setType'
+          | 'isApproximate'
+          | 'notes'
+        >
+      >
     ) => {
       mutateWorkout(workoutId, (w) => ({
         ...w,

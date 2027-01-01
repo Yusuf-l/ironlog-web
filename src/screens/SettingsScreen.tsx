@@ -483,7 +483,7 @@ export const SettingsScreen: React.FC<Props> = ({
 
       {/* App Footer */}
       <div className="text-center text-[11px] text-slate-500 pt-2">
-        IronLog PWA v1.5.10 · 100% Offline-First · Zero Cloud Tracking
+        IronLog PWA v1.6.0 · 100% Offline-First · Zero Cloud Tracking
       </div>
 
       {/* Restore Conflict Preview Modal */}

@@ -4,6 +4,7 @@ import { CategoryBadge, MuscleTagRow } from '../components/MuscleBadges';
 import {
   calculateExerciseVolume,
   calculateWorkoutVolume,
+  detectCardioType,
   formatSetSummary,
   formatWeight,
   isTimedHoldExercise,
@@ -217,7 +218,8 @@ export const HistoryScreen: React.FC<Props> = ({ state, onEditWorkout, onDeleteW
                               {formatSetSummary(
                                 s,
                                 we.loadTypeSnapshot,
-                                isTimedHoldExercise(we.exerciseNameSnapshot)
+                                isTimedHoldExercise(we.exerciseNameSnapshot),
+                                detectCardioType(we.exerciseNameSnapshot, selected.category)
                               )}
                             </span>
                           </div>

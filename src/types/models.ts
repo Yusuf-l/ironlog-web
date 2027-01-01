@@ -1,4 +1,4 @@
-export type WorkoutCategory = 'PUSH' | 'PULL' | 'LEG_ABS';
+export type WorkoutCategory = 'PUSH' | 'PULL' | 'LEG_ABS' | 'CARDIO';
 
 export type MuscleGroup =
   | 'CHEST'
@@ -104,6 +104,10 @@ export interface ExerciseSet {
   weightKg: number | null;
   additionalWeightKg: number | null;
   reps: number | null;
+  durationSeconds?: number | null;
+  speedKmh?: number | null;
+  inclinePercent?: number | null;
+  distanceKm?: number | null;
   isApproximate: boolean;
   isCompleted: boolean;
   notes: string;
@@ -200,6 +204,7 @@ export const CATEGORY_META: Record<WorkoutCategory, { label: string; muscles: st
   PUSH: { label: 'Push', muscles: 'Chest, Shoulders, Triceps', color: '#38BDF8' },
   PULL: { label: 'Pull', muscles: 'Back, Biceps', color: '#34D399' },
   LEG_ABS: { label: 'Leg & Abs', muscles: 'Legs, Abs', color: '#F59E0B' },
+  CARDIO: { label: 'Cardio', muscles: 'Running, Jump Rope, Endurance', color: '#F43F5E' },
 };
 
 export const MUSCLE_GROUP_LABEL: Record<MuscleGroup, string> = {
@@ -269,7 +274,7 @@ export const TARGET_MUSCLE_META: Record<
 };
 
 export const ALL_TARGET_MUSCLES = Object.keys(TARGET_MUSCLE_META) as TargetMuscle[];
-export const ALL_CATEGORIES: WorkoutCategory[] = ['PUSH', 'PULL', 'LEG_ABS'];
+export const ALL_CATEGORIES: WorkoutCategory[] = ['PUSH', 'PULL', 'LEG_ABS', 'CARDIO'];
 export const ALL_MUSCLE_GROUPS: MuscleGroup[] = [
   'CHEST',
   'SHOULDERS',

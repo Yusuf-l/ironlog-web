@@ -22,6 +22,7 @@ import { WorkoutPlanModal } from '../components/WorkoutPlanModal';
 import {
   calculateExerciseVolume,
   compareExercisePerformance,
+  detectCardioType,
   formatSetSummary,
   formatWeight,
   isTimedHoldExercise,
@@ -87,7 +88,19 @@ interface Props {
     weId: number,
     setId: number,
     patch: Partial<
-      Pick<ExerciseSet, 'weightKg' | 'additionalWeightKg' | 'reps' | 'setType' | 'isApproximate' | 'notes'>
+      Pick<
+        ExerciseSet,
+        | 'weightKg'
+        | 'additionalWeightKg'
+        | 'reps'
+        | 'durationSeconds'
+        | 'speedKmh'
+        | 'inclinePercent'
+        | 'distanceKm'
+        | 'setType'
+        | 'isApproximate'
+        | 'notes'
+      >
     >
   ) => void;
   onSaveDropSetStages: (
@@ -472,6 +485,8 @@ export const WorkoutScreen: React.FC<Props> = (props) => {
           );
           const isBw = we.loadTypeSnapshot === 'BODYWEIGHT';
           const isTimed = isTimedHoldExercise(we.exerciseNameSnapshot);
+          const cardioType = detectCardioType(we.exerciseNameSnapshot, workout.category);
+          const isCardio = cardioType !== 'NONE';
           const isDb =
             we.equipmentSnapshot === 'DUMBBELL' ||
             we.loadTypeSnapshot === 'DUMBBELL_SINGLE' ||
@@ -564,7 +579,7 @@ export const WorkoutScreen: React.FC<Props> = (props) => {
                       ? '1 Dumbbell (tap to switch)'
                       : 'Combined 2 DBs (tap to switch)'}
                   </button>
-                ) : !isBw ? (
+                ) : !isBw && !isCardio ? (
                   <button
                     onClick={() =>
                       props.onUpdateExerciseMeta(workout.id, we.id, {
@@ -671,6 +686,214 @@ export const WorkoutScreen: React.FC<Props> = (props) => {
                             : ''}
                         </span>
                       ) : null;
+
+                    if (isCardio) {
+                      const minsVal =
+                        s.durationSeconds !== null && s.durationSeconds !== undefined
+                          ? Math.round((s.durationSeconds / 60) * 100) / 100
+                          : '';
+                      return (
+                        <div
+                          key={s.id}
+                          className="rounded-xl bg-slate-950/75 border border-slate-800 p-2.5 space-y-2"
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <div className="flex items-center gap-2 min-w-0">
+                              <span className="w-6 h-6 rounded-lg bg-rose-500/20 text-rose-300 text-xs font-bold flex items-center justify-center tabular-nums shrink-0">
+                                {s.setNumber}
+                              </span>
+                              <span className="text-xs font-semibold text-slate-300 truncate tabular-nums">
+                                {formatSetSummary(s, we.loadTypeSnapshot, isTimed, cardioType)}
+                              </span>
+                            </div>
+                            <div className="flex items-center gap-0.5 shrink-0">
+                              {sIdx > 0 && (
+                                <button
+                                  onClick={() => props.onReorderSet(workout.id, we.id, s.id, true)}
+                                  className="p-1.5 text-slate-500 hover:text-white"
+                                  aria-label="Move set up"
+                                >
+                                  <ArrowUp className="w-3.5 h-3.5" />
+                                </button>
+                              )}
+                              <button
+                                onClick={() => props.onDuplicateSet(workout.id, we.id, s.id)}
+                                className="p-1.5 text-slate-400 hover:text-white"
+                                aria-label="Duplicate set"
+                              >
+                                <Copy className="w-3.5 h-3.5" />
+                              </button>
+                              <button
+                                onClick={() => props.onDeleteSet(workout.id, we.id, s.id)}
+                                className="p-1.5 text-slate-500 hover:text-rose-400"
+                                aria-label="Delete set"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            </div>
+                          </div>
+
+                          {cardioType === 'JUMP_ROPE' ? (
+                            <div className="grid grid-cols-2 gap-2">
+                              <div>
+                                <div className="text-[10px] font-medium text-slate-400 mb-1">Reps (Jumps)</div>
+                                <div className="flex items-center gap-1">
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      props.onUpdateNormalSet(workout.id, we.id, s.id, {
+                                        reps: Math.max(0, (s.reps ?? 0) - 10) || null,
+                                      })
+                                    }
+                                    className="w-10 h-11 rounded-xl bg-slate-800 hover:bg-slate-700 flex items-center justify-center text-white shrink-0"
+                                  >
+                                    <Minus className="w-4 h-4" />
+                                  </button>
+                                  <input
+                                    type="number"
+                                    inputMode="numeric"
+                                    placeholder="reps"
+                                    value={s.reps ?? ''}
+                                    onChange={(e) =>
+                                      props.onUpdateNormalSet(workout.id, we.id, s.id, {
+                                        reps: e.target.value === '' ? null : Math.max(0, parseInt(e.target.value, 10)),
+                                      })
+                                    }
+                                    className="w-full h-11 rounded-xl bg-slate-900 border border-slate-700 text-center text-base font-extrabold text-white tabular-nums focus:border-sky-500 focus:outline-none"
+                                  />
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      props.onUpdateNormalSet(workout.id, we.id, s.id, {
+                                        reps: (s.reps ?? 0) + 10,
+                                      })
+                                    }
+                                    className="w-10 h-11 rounded-xl bg-slate-800 hover:bg-slate-700 flex items-center justify-center text-white shrink-0"
+                                  >
+                                    <Plus className="w-4 h-4" />
+                                  </button>
+                                </div>
+                              </div>
+                              <div>
+                                <div className="text-[10px] font-medium text-slate-400 mb-1">Time (Sec)</div>
+                                <div className="flex items-center gap-1">
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      props.onUpdateNormalSet(workout.id, we.id, s.id, {
+                                        durationSeconds: Math.max(0, (s.durationSeconds ?? 0) - 15) || null,
+                                      })
+                                    }
+                                    className="w-10 h-11 rounded-xl bg-slate-800 hover:bg-slate-700 flex items-center justify-center text-white shrink-0"
+                                  >
+                                    <Minus className="w-4 h-4" />
+                                  </button>
+                                  <input
+                                    type="number"
+                                    inputMode="numeric"
+                                    placeholder="sec"
+                                    value={s.durationSeconds ?? ''}
+                                    onChange={(e) =>
+                                      props.onUpdateNormalSet(workout.id, we.id, s.id, {
+                                        durationSeconds:
+                                          e.target.value === '' ? null : Math.max(0, parseInt(e.target.value, 10)),
+                                      })
+                                    }
+                                    className="w-full h-11 rounded-xl bg-slate-900 border border-slate-700 text-center text-base font-extrabold text-white tabular-nums focus:border-sky-500 focus:outline-none"
+                                  />
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      props.onUpdateNormalSet(workout.id, we.id, s.id, {
+                                        durationSeconds: (s.durationSeconds ?? 0) + 15,
+                                      })
+                                    }
+                                    className="w-10 h-11 rounded-xl bg-slate-800 hover:bg-slate-700 flex items-center justify-center text-white shrink-0"
+                                  >
+                                    <Plus className="w-4 h-4" />
+                                  </button>
+                                </div>
+                              </div>
+                            </div>
+                          ) : (
+                            <div className="grid grid-cols-3 gap-2">
+                              <div>
+                                <div className="text-[10px] font-medium text-slate-400 mb-1">Time (min)</div>
+                                <input
+                                  type="number"
+                                  step="0.5"
+                                  inputMode="decimal"
+                                  placeholder="min"
+                                  value={minsVal}
+                                  onChange={(e) =>
+                                    props.onUpdateNormalSet(workout.id, we.id, s.id, {
+                                      durationSeconds:
+                                        e.target.value === ''
+                                          ? null
+                                          : Math.max(0, Math.round(parseFloat(e.target.value) * 60)),
+                                    })
+                                  }
+                                  className="w-full h-11 rounded-xl bg-slate-900 border border-slate-700 text-center text-sm font-extrabold text-white tabular-nums focus:border-sky-500 focus:outline-none"
+                                />
+                              </div>
+                              <div>
+                                <div className="text-[10px] font-medium text-slate-400 mb-1">Speed (km/h)</div>
+                                <input
+                                  type="number"
+                                  step="0.5"
+                                  inputMode="decimal"
+                                  placeholder="km/h"
+                                  value={s.speedKmh ?? ''}
+                                  onChange={(e) =>
+                                    props.onUpdateNormalSet(workout.id, we.id, s.id, {
+                                      speedKmh: e.target.value === '' ? null : Math.max(0, parseFloat(e.target.value)),
+                                    })
+                                  }
+                                  className="w-full h-11 rounded-xl bg-slate-900 border border-slate-700 text-center text-sm font-extrabold text-white tabular-nums focus:border-sky-500 focus:outline-none"
+                                />
+                              </div>
+                              {cardioType === 'OUTDOOR_RUNNING' ? (
+                                <div>
+                                  <div className="text-[10px] font-medium text-slate-400 mb-1">Distance (km)</div>
+                                  <input
+                                    type="number"
+                                    step="0.1"
+                                    inputMode="decimal"
+                                    placeholder="km"
+                                    value={s.distanceKm ?? ''}
+                                    onChange={(e) =>
+                                      props.onUpdateNormalSet(workout.id, we.id, s.id, {
+                                        distanceKm:
+                                          e.target.value === '' ? null : Math.max(0, parseFloat(e.target.value)),
+                                      })
+                                    }
+                                    className="w-full h-11 rounded-xl bg-slate-900 border border-slate-700 text-center text-sm font-extrabold text-white tabular-nums focus:border-sky-500 focus:outline-none"
+                                  />
+                                </div>
+                              ) : (
+                                <div>
+                                  <div className="text-[10px] font-medium text-slate-400 mb-1">Incline (%)</div>
+                                  <input
+                                    type="number"
+                                    step="0.5"
+                                    inputMode="decimal"
+                                    placeholder="%"
+                                    value={s.inclinePercent ?? ''}
+                                    onChange={(e) =>
+                                      props.onUpdateNormalSet(workout.id, we.id, s.id, {
+                                        inclinePercent:
+                                          e.target.value === '' ? null : Math.max(0, parseFloat(e.target.value)),
+                                      })
+                                    }
+                                    className="w-full h-11 rounded-xl bg-slate-900 border border-slate-700 text-center text-sm font-extrabold text-white tabular-nums focus:border-sky-500 focus:outline-none"
+                                  />
+                                </div>
+                              )}
+                            </div>
+                          )}
+                        </div>
+                      );
+                    }
 
                     if (s.setType === 'DROP_SET') {
                       return (
@@ -901,19 +1124,21 @@ export const WorkoutScreen: React.FC<Props> = (props) => {
                   })}
 
                   {/* 1-tap Add Set / Add Drop Set */}
-                  <div className="grid grid-cols-2 gap-2 pt-0.5">
+                  <div className={`grid ${isCardio ? 'grid-cols-1' : 'grid-cols-2'} gap-2 pt-0.5`}>
                     <button
                       onClick={() => props.onAddQuickSet(workout.id, we.id, false)}
                       className="py-2.5 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 active:scale-[0.98] border border-sky-500/35 text-sky-300 font-bold text-xs flex items-center justify-center gap-1.5"
                     >
-                      <Plus className="w-4 h-4" /> Add Set
+                      <Plus className="w-4 h-4" /> {isCardio && cardioType !== 'JUMP_ROPE' ? 'Add Interval / Set' : 'Add Set'}
                     </button>
-                    <button
-                      onClick={() => props.onAddQuickSet(workout.id, we.id, true)}
-                      className="py-2.5 rounded-xl bg-amber-500/12 hover:bg-amber-500/20 active:scale-[0.98] border border-amber-500/30 text-amber-300 font-bold text-xs flex items-center justify-center gap-1.5"
-                    >
-                      <Layers className="w-4 h-4" /> Add Drop Set
-                    </button>
+                    {!isCardio && (
+                      <button
+                        onClick={() => props.onAddQuickSet(workout.id, we.id, true)}
+                        className="py-2.5 rounded-xl bg-amber-500/12 hover:bg-amber-500/20 active:scale-[0.98] border border-amber-500/30 text-amber-300 font-bold text-xs flex items-center justify-center gap-1.5"
+                      >
+                        <Layers className="w-4 h-4" /> Add Drop Set
+                      </button>
+                    )}
                   </div>
                 </div>
               )}

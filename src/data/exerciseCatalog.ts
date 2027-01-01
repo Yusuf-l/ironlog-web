@@ -225,12 +225,22 @@ export const BUILT_IN_EXERCISES: BuiltInExerciseSpec[] = [
     loadType: 'DUMBBELL_SINGLE',
   },
   {
+    name: 'Machine Chest Fly (Pec Deck)',
+    muscleGroup: 'CHEST',
+    primaryMuscles: ['MID_CHEST'],
+    secondaryMuscles: ['UPPER_CHEST', 'LOWER_CHEST', 'FRONT_DELTS'],
+    equipment: 'MACHINE',
+    category: 'PUSH',
+    notes: 'Seated pec deck / machine chest fly',
+  },
+  {
     name: 'Cable Chest Fly',
     muscleGroup: 'CHEST',
     primaryMuscles: ['MID_CHEST', 'LOWER_CHEST'],
-    secondaryMuscles: ['FRONT_DELTS'],
+    secondaryMuscles: ['UPPER_CHEST', 'FRONT_DELTS'],
     equipment: 'CABLE',
     category: 'PUSH',
+    notes: 'Standing cable chest fly / crossover',
   },
   {
     name: 'Dips',
@@ -480,6 +490,37 @@ export const BUILT_IN_EXERCISES: BuiltInExerciseSpec[] = [
     equipment: 'BODYWEIGHT',
     category: 'LEG_ABS',
     loadType: 'BODYWEIGHT',
+  },
+
+  // CARDIO
+  {
+    name: 'Indoor Running',
+    muscleGroup: 'FULL_BODY',
+    primaryMuscles: ['QUADS', 'CALVES'],
+    secondaryMuscles: ['HAMSTRINGS', 'GLUTES'],
+    equipment: 'MACHINE',
+    category: 'CARDIO',
+    notes: 'Treadmill running / incline walk (time, speed, incline)',
+  },
+  {
+    name: 'Outdoor Running',
+    muscleGroup: 'FULL_BODY',
+    primaryMuscles: ['QUADS', 'CALVES'],
+    secondaryMuscles: ['HAMSTRINGS', 'GLUTES'],
+    equipment: 'BODYWEIGHT',
+    category: 'CARDIO',
+    loadType: 'BODYWEIGHT',
+    notes: 'Outdoor run (time, speed, distance)',
+  },
+  {
+    name: 'Jump Rope',
+    muscleGroup: 'FULL_BODY',
+    primaryMuscles: ['CALVES'],
+    secondaryMuscles: ['QUADS', 'FOREARMS', 'OBLIQUES_CORE'],
+    equipment: 'OTHER',
+    category: 'CARDIO',
+    loadType: 'BODYWEIGHT',
+    notes: 'Jump rope sets (reps & duration in seconds)',
   },
 ];
 

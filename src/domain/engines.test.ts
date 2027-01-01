@@ -20,6 +20,7 @@ import {
   computeRecentImprovements,
   computeWeeklyMuscleAnatomy,
   countsBodyweightTowardVolume,
+  detectCardioType,
   extractMaxWeight,
   formatSetSummary,
   isTimedHoldExercise,
@@ -410,5 +411,51 @@ describe('v1.5.10 Chest catalog, Timed Hold seconds, and BW Drop Sets', () => {
     expect(extractMaxWeight(bwDrop, 'BODYWEIGHT')).toBe(10);
     expect(primaryWeight(bwDrop, 'BODYWEIGHT')).toBe(10);
     expect(calculateBestSet1Rm(bwDrop, 'BODYWEIGHT')).toBeCloseTo(10 * (1 + 8 / 30), 3);
+  });
+
+  it('includes Machine Chest Fly (Pec Deck) + Cable Chest Fly and supports Cardio metrics & cycle skip', () => {
+    const machineFly = findCatalogSpec('Machine Chest Fly (Pec Deck)');
+    const cableFly = findCatalogSpec('Cable Chest Fly');
+    expect(machineFly?.equipment).toBe('MACHINE');
+    expect(machineFly?.primaryMuscles).toEqual(['MID_CHEST']);
+    expect(machineFly?.secondaryMuscles).toContain('LOWER_CHEST');
+    expect(cableFly?.equipment).toBe('CABLE');
+    expect(cableFly?.primaryMuscles).toEqual(['MID_CHEST', 'LOWER_CHEST']);
+
+    expect(detectCardioType('Indoor Running')).toBe('INDOOR_RUNNING');
+    expect(detectCardioType('Outdoor Running')).toBe('OUTDOOR_RUNNING');
+    expect(detectCardioType('Jump Rope')).toBe('JUMP_ROPE');
+
+    const indoor = makeSet({
+      weightKg: null,
+      reps: null,
+      durationSeconds: 20 * 60,
+      speedKmh: 10.5,
+      inclinePercent: 6,
+    });
+    expect(formatSetSummary(indoor, 'STANDARD', false, 'INDOOR_RUNNING')).toBe('20 min · 10.5 km/h · 6% incl');
+    expect(calculateSetVolume(indoor, 'STANDARD').weightedVolumeKg).toBeNull();
+
+    const outdoor = makeSet({
+      weightKg: null,
+      reps: null,
+      durationSeconds: 30 * 60,
+      speedKmh: 9.5,
+      distanceKm: 4.75,
+    });
+    expect(formatSetSummary(outdoor, 'BODYWEIGHT', false, 'OUTDOOR_RUNNING')).toBe('30 min · 9.5 km/h · 4.75 km');
+
+    const jumpRope = makeSet({
+      setType: 'BODYWEIGHT',
+      weightKg: null,
+      reps: 120,
+      durationSeconds: 60,
+    });
+    expect(formatSetSummary(jumpRope, 'BODYWEIGHT', false, 'JUMP_ROPE')).toBe('120 reps · 1 min');
+
+    // Cardio does not break Push -> Pull -> Leg & Abs cycle
+    const pushW = makeWorkout({ id: 1, category: 'PUSH', dateEpochDay: 20000 });
+    const cardioW = makeWorkout({ id: 2, category: 'CARDIO', dateEpochDay: 20001 });
+    expect(resolveWorkoutCycle([pushW, cardioW]).nextRecommendedCategory).toBe('PULL');
   });
 });

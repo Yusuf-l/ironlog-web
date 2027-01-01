@@ -7,6 +7,7 @@ import {
   calculateSetVolume,
   calculateWorkoutVolume,
   computeAllPersonalRecords,
+  detectCardioType,
   dumbbellMultiplier,
   formatSetSummary,
   formatWeight,
@@ -560,7 +561,12 @@ export function exportWorkoutsXlsx(
             CATEGORY_META[w.category].label,
             we.exerciseNameSnapshot,
             s.setNumber,
-            formatSetSummary(s, we.loadTypeSnapshot, isTimedHoldExercise(we.exerciseNameSnapshot)),
+            formatSetSummary(
+              s,
+              we.loadTypeSnapshot,
+              isTimedHoldExercise(we.exerciseNameSnapshot),
+              detectCardioType(we.exerciseNameSnapshot, w.category)
+            ),
             vol,
             s.notes || we.notes,
           ]);
@@ -655,7 +661,12 @@ export function openPrintablePdfReport(
               ? we.notes || 'No record'
               : we.sets
                   .map((set) =>
-                    formatSetSummary(set, we.loadTypeSnapshot, isTimedHoldExercise(we.exerciseNameSnapshot))
+                    formatSetSummary(
+                      set,
+                      we.loadTypeSnapshot,
+                      isTimedHoldExercise(we.exerciseNameSnapshot),
+                      detectCardioType(we.exerciseNameSnapshot, w.category)
+                    )
                   )
                   .join(', ');
           return `<li><b>${escXml(we.exerciseNameSnapshot)}</b>: ${escXml(s)}</li>`;

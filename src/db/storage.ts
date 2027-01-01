@@ -40,6 +40,8 @@ function hydrateWithCatalogUpdates(stored: IronLogState): IronLogState {
   );
   const lowPullKey = `${normalizeExerciseName('Seated Cable Row (Low Pull / Lats)')}|PULL`;
   const legacyLowPullKey = `${normalizeExerciseName('Seated Cable Row (Lower Back)')}|PULL`;
+  const machineFlyKey = `${normalizeExerciseName('Machine Chest Fly (Pec Deck)')}|PUSH`;
+  const cableFlyKey = `${normalizeExerciseName('Cable Chest Fly')}|PUSH`;
   const syncedCatalogKeys = new Set([
     `${normalizeExerciseName('Seated Row')}|PULL`,
     `${normalizeExerciseName('Chest Press')}|PUSH`,
@@ -48,9 +50,31 @@ function hydrateWithCatalogUpdates(stored: IronLogState): IronLogState {
   const hasNewLowPullAlready = stored.exercises.some(
     (e) => `${normalizeExerciseName(e.name)}|${e.category}` === lowPullKey
   );
+  const hasMachineFlyAlready = stored.exercises.some(
+    (e) => `${normalizeExerciseName(e.name)}|${e.category}` === machineFlyKey
+  );
+  const existingCableFly = !hasMachineFlyAlready
+    ? stored.exercises.find((e) => !e.isCustom && `${normalizeExerciseName(e.name)}|${e.category}` === cableFlyKey)
+    : undefined;
+  const renamedCableFlyId = existingCableFly?.id ?? null;
 
   const exercises = stored.exercises.map((ex) => {
     const key = `${normalizeExerciseName(ex.name)}|${ex.category}`;
+    if (renamedCableFlyId !== null && ex.id === renamedCableFlyId) {
+      const mf = baseByKey.get(machineFlyKey);
+      if (mf) {
+        return {
+          ...ex,
+          name: mf.name,
+          normalizedName: mf.normalizedName,
+          equipment: mf.equipment,
+          primaryMuscles: [...mf.primaryMuscles],
+          secondaryMuscles: [...mf.secondaryMuscles],
+          notes: mf.notes,
+          updatedAt: Date.now(),
+        };
+      }
+    }
     if (!ex.isCustom && key === legacyLowPullKey && !hasNewLowPullAlready) {
       const updated = baseByKey.get(lowPullKey);
       if (updated) {
@@ -78,13 +102,62 @@ function hydrateWithCatalogUpdates(stored: IronLogState): IronLogState {
     return ex;
   });
 
+  // Backfill historical workout snapshots (Chest Press / Barbell Bench Press LOWER_CHEST, Seated Row LOWER_BACK,
+  // and one-time Cable Chest Fly -> Machine Chest Fly rename).
+  const machineFlySpec = baseByKey.get(machineFlyKey);
+  const syncedByNormName = new Map(
+    ['Seated Row', 'Chest Press', 'Barbell Bench Press']
+      .map((n) => {
+        const norm = normalizeExerciseName(n);
+        const match = base.exercises.find((b) => b.normalizedName === norm);
+        return match ? [norm, match] : null;
+      })
+      .filter((x): x is [string, (typeof base.exercises)[number]] => x !== null)
+  );
+  const cableFlyNorm = normalizeExerciseName('Cable Chest Fly');
+
+  const workouts = (stored.workouts ?? []).map((w) => ({
+    ...w,
+    exercises: w.exercises.map((we) => {
+      const weNorm = normalizeExerciseName(we.exerciseNameSnapshot);
+      if (
+        renamedCableFlyId !== null &&
+        machineFlySpec &&
+        (we.exerciseId === renamedCableFlyId || weNorm === cableFlyNorm)
+      ) {
+        return {
+          ...we,
+          exerciseNameSnapshot: machineFlySpec.name,
+          equipmentSnapshot: machineFlySpec.equipment,
+          primaryMusclesSnapshot: [...machineFlySpec.primaryMuscles],
+          secondaryMusclesSnapshot: [...machineFlySpec.secondaryMuscles],
+        };
+      }
+      const synced = syncedByNormName.get(weNorm);
+      if (synced) {
+        return {
+          ...we,
+          primaryMusclesSnapshot: [...synced.primaryMuscles],
+          secondaryMusclesSnapshot: [...synced.secondaryMuscles],
+        };
+      }
+      return we;
+    }),
+  }));
+
+  const personalRecords = (stored.personalRecords ?? []).map((pr) =>
+    renamedCableFlyId !== null && machineFlySpec && pr.exerciseId === renamedCableFlyId
+      ? { ...pr, exerciseNameSnapshot: machineFlySpec.name }
+      : pr
+  );
+
   const existingKeys = new Set(
     exercises.map((e) => `${normalizeExerciseName(e.name)}|${e.category}`)
   );
   let nextId = Math.max(
     stored.nextId ?? 0,
     ...exercises.map((e) => e.id + 1),
-    ...(stored.workouts ?? []).map((w) => w.id + 1),
+    ...workouts.map((w) => w.id + 1),
     ...(stored.workoutPlans ?? []).map((p) => p.id + 1),
     200
   );
@@ -101,6 +174,8 @@ function hydrateWithCatalogUpdates(stored: IronLogState): IronLogState {
     ...base,
     ...stored,
     exercises,
+    workouts,
+    personalRecords,
     workoutPlans: Array.isArray(stored.workoutPlans) ? stored.workoutPlans : [],
     settings: { ...createDefaultSettings(), ...(stored.settings ?? {}) },
     nextId,
