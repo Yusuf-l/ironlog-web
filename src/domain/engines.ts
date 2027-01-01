@@ -44,6 +44,14 @@ export interface SetVolumeResult {
 
 const FULL_BW_SUSPENDED_REGEX = /\b(pull[\s-]?ups?|chin[\s-]?ups?|muscle[\s-]?ups?|barfiks|dips?)\b/;
 const EXCLUDED_PARTIAL_BW_REGEX = /\b(assisted|bench\s+dips?|australian)\b/;
+const TIMED_HOLD_EXERCISE_REGEX = /\b(hold|holds|plank|planks|dead\s*hang|wall\s*sit|l-?sit)\b/;
+
+export function isTimedHoldExercise(exerciseName: string | null | undefined): boolean {
+  if (!exerciseName) return false;
+  const norm = exerciseName.trim().toLowerCase().replace(/ı/g, 'i');
+  if (!norm) return false;
+  return TIMED_HOLD_EXERCISE_REGEX.test(norm);
+}
 
 /**
  * Only full-bodyweight suspended bar & dip movements (Pull-ups, Chin-ups, Dips, Muscle-up
@@ -71,10 +79,43 @@ export function calculateSetVolume(
   const mult = dumbbellMultiplier(loadType, mode);
 
   if (set.setType === 'DROP_SET' && set.stages.length > 0) {
+    const ordered = [...set.stages].sort((a, b) => a.stageOrder - b.stageOrder);
+    if (loadType === 'BODYWEIGHT') {
+      const baseBw = includeBodyweightInVolume && bodyweightKg !== null && bodyweightKg > 0 ? bodyweightKg : null;
+      let total = 0;
+      let validWeightedStages = 0;
+      let totalBwReps = 0;
+      let totalAddVol = 0;
+      let hasAddVol = false;
+      let incomplete = false;
+      for (const st of ordered) {
+        const extraKg = st.weightKg !== null && st.weightKg > 0 ? st.weightKg : 0;
+        if (st.reps !== null && st.reps > 0) {
+          totalBwReps += st.reps;
+          if (extraKg > 0) {
+            totalAddVol += extraKg * st.reps;
+            hasAddVol = true;
+          }
+          const stageWeight = (baseBw ?? 0) + extraKg;
+          if (stageWeight > 0) {
+            total += stageWeight * st.reps;
+            validWeightedStages++;
+          }
+        } else {
+          incomplete = true;
+        }
+      }
+      return {
+        weightedVolumeKg: validWeightedStages > 0 ? total : null,
+        bodyweightReps: totalBwReps > 0 ? totalBwReps : null,
+        additionalWeightVolumeKg: hasAddVol ? totalAddVol : null,
+        hasIncompleteData: incomplete,
+      };
+    }
+
     let total = 0;
     let validStages = 0;
     let incomplete = false;
-    const ordered = [...set.stages].sort((a, b) => a.stageOrder - b.stageOrder);
     for (const st of ordered) {
       if (st.weightKg !== null && st.weightKg > 0 && st.reps !== null && st.reps > 0) {
         total += st.weightKg * mult * st.reps;
@@ -176,13 +217,27 @@ export function calculateWorkoutVolume(
   return sum;
 }
 
-export function formatSetSummary(set: ExerciseSet, loadType: ExerciseLoadType): string {
+export function formatSetSummary(
+  set: ExerciseSet,
+  loadType: ExerciseLoadType,
+  isTimed = false
+): string {
   if (set.setType === 'DROP_SET' && set.stages.length > 0) {
-    return [...set.stages]
-      .sort((a, b) => a.stageOrder - b.stageOrder)
+    const ordered = [...set.stages].sort((a, b) => a.stageOrder - b.stageOrder);
+    if (loadType === 'BODYWEIGHT') {
+      return ordered
+        .map((st) => {
+          const w = st.weightKg !== null && st.weightKg > 0 ? `BW + ${formatWeight(st.weightKg)} kg` : 'BW';
+          if (st.reps !== null) return isTimed ? `${w} × ${st.reps}s` : `${w} × ${st.reps}`;
+          return `${w} drop`;
+        })
+        .join(' → ');
+    }
+    return ordered
       .map((st) => {
         const w = st.weightKg !== null ? `${formatWeight(st.weightKg)} kg` : '? kg';
-        return st.reps !== null ? `${w} × ${st.reps}` : `${w} drop`;
+        if (st.reps !== null) return isTimed ? `${w} × ${st.reps}s` : `${w} × ${st.reps}`;
+        return `${w} drop`;
       })
       .join(' → ');
   }
@@ -191,7 +246,13 @@ export function formatSetSummary(set: ExerciseSet, loadType: ExerciseLoadType): 
       set.additionalWeightKg !== null && set.additionalWeightKg > 0
         ? `BW + ${formatWeight(set.additionalWeightKg)} kg`
         : 'BW';
-    const reps = set.reps !== null ? `${set.reps} reps` : '? reps';
+    const reps = isTimed
+      ? set.reps !== null
+        ? `${set.reps}s`
+        : '?s'
+      : set.reps !== null
+      ? `${set.reps} reps`
+      : '? reps';
     return `${bw} × ${reps}`;
   }
   const approx = set.isApproximate ? '~' : '';
@@ -201,9 +262,17 @@ export function formatSetSummary(set: ExerciseSet, loadType: ExerciseLoadType): 
       : loadType === 'UNILATERAL'
       ? 'kg/side'
       : 'kg';
-  if (set.weightKg !== null && set.reps !== null) return `${approx}${formatWeight(set.weightKg)} ${unit} × ${set.reps}`;
-  if (set.weightKg !== null) return `${approx}${formatWeight(set.weightKg)} ${unit} (reps N/A)`;
-  if (set.reps !== null) return `${set.reps} reps`;
+  if (set.weightKg !== null && set.reps !== null) {
+    return isTimed
+      ? `${approx}${formatWeight(set.weightKg)} ${unit} × ${set.reps}s`
+      : `${approx}${formatWeight(set.weightKg)} ${unit} × ${set.reps}`;
+  }
+  if (set.weightKg !== null) {
+    return isTimed
+      ? `${approx}${formatWeight(set.weightKg)} ${unit} (sec N/A)`
+      : `${approx}${formatWeight(set.weightKg)} ${unit} (reps N/A)`;
+  }
+  if (set.reps !== null) return isTimed ? `${set.reps}s` : `${set.reps} reps`;
   return 'Incomplete';
 }
 
@@ -215,25 +284,25 @@ export function calculateEpley1Rm(weightKg: number | null, reps: number | null):
 
 export function calculateBestSet1Rm(set: ExerciseSet, loadType: ExerciseLoadType): number | null {
   if (!set.isCompleted || set.setType === 'WARMUP') return null;
-  if (loadType === 'BODYWEIGHT' || set.setType === 'BODYWEIGHT') {
-    return calculateEpley1Rm(set.additionalWeightKg, set.reps);
-  }
   if (set.setType === 'DROP_SET' && set.stages.length > 0) {
     const vals = set.stages
       .map((st) => calculateEpley1Rm(st.weightKg, st.reps))
       .filter((v): v is number => v !== null);
     return vals.length > 0 ? Math.max(...vals) : null;
   }
+  if (loadType === 'BODYWEIGHT' || set.setType === 'BODYWEIGHT') {
+    return calculateEpley1Rm(set.additionalWeightKg, set.reps);
+  }
   return calculateEpley1Rm(set.weightKg, set.reps);
 }
 
 export function extractMaxWeight(set: ExerciseSet, loadType: ExerciseLoadType): number | null {
-  if (loadType === 'BODYWEIGHT' || set.setType === 'BODYWEIGHT') {
-    return set.additionalWeightKg !== null && set.additionalWeightKg > 0 ? set.additionalWeightKg : null;
-  }
   if (set.setType === 'DROP_SET' && set.stages.length > 0) {
     const ws = set.stages.map((s) => s.weightKg).filter((w): w is number => w !== null && w > 0);
     return ws.length > 0 ? Math.max(...ws) : null;
+  }
+  if (loadType === 'BODYWEIGHT' || set.setType === 'BODYWEIGHT') {
+    return set.additionalWeightKg !== null && set.additionalWeightKg > 0 ? set.additionalWeightKg : null;
   }
   if (set.isApproximate && set.reps === null) return null;
   return set.weightKg !== null && set.weightKg > 0 ? set.weightKg : null;
@@ -300,11 +369,11 @@ export interface ExerciseComparison {
   achievedPrTypes: PersonalRecordType[];
 }
 
-function primaryWeight(s: ExerciseSet, lt: ExerciseLoadType): number | null {
-  if (lt === 'BODYWEIGHT' || s.setType === 'BODYWEIGHT') return s.additionalWeightKg;
+export function primaryWeight(s: ExerciseSet, lt: ExerciseLoadType): number | null {
   if (s.setType === 'DROP_SET' && s.stages.length > 0) {
     return [...s.stages].sort((a, b) => a.stageOrder - b.stageOrder)[0]?.weightKg ?? null;
   }
+  if (lt === 'BODYWEIGHT' || s.setType === 'BODYWEIGHT') return s.additionalWeightKg;
   return s.weightKg;
 }
 
@@ -325,6 +394,7 @@ export function compareExercisePerformance(
 ): ExerciseComparison {
   const lt = current.loadTypeSnapshot;
   const prevLt = previous?.loadTypeSnapshot ?? lt;
+  const isTimed = isTimedHoldExercise(current.exerciseNameSnapshot);
   const prevSets = (previous?.sets ?? []).filter((s) => s.setType !== 'WARMUP').sort((a, b) => a.setNumber - b.setNumber);
   const currSets = [...current.sets].filter((s) => s.setType !== 'WARMUP').sort((a, b) => a.setNumber - b.setNumber);
 
@@ -333,7 +403,7 @@ export function compareExercisePerformance(
       ? []
       : previous.hasNoPerformanceRecord || prevSets.length === 0
       ? [`No performance record (${previous.notes || 'notes only'})`]
-      : prevSets.map((s) => formatSetSummary(s, prevLt));
+      : prevSets.map((s) => formatSetSummary(s, prevLt, isTimed));
 
   const setComparisons: SetComparison[] = currSets.map((cs, i) => {
     const ps = prevSets[i] ?? null;
@@ -361,7 +431,7 @@ export function compareExercisePerformance(
 
     return {
       setNumber: cs.setNumber,
-      previousSummary: ps ? formatSetSummary(ps, prevLt) : null,
+      previousSummary: ps ? formatSetSummary(ps, prevLt, isTimed) : null,
       weightDeltaKg: wDelta,
       repsDelta: rDelta,
       direction,
@@ -530,9 +600,12 @@ export function diffNewPersonalRecords(
     if (u.workoutId !== targetWorkoutId) continue;
     const p = prevMap.get(`${u.exerciseId}:${u.recordType}`);
     if (!p || u.value > p.value + 1e-6) {
+      const isTimed = isTimedHoldExercise(u.exerciseNameSnapshot);
       const detail =
         u.recordType === 'MAX_REPS'
-          ? `${Math.round(u.value)} reps`
+          ? isTimed
+            ? `${Math.round(u.value)}s`
+            : `${Math.round(u.value)} reps`
           : u.recordType === 'MAX_WEIGHT'
           ? `${formatWeight(u.value)} kg`
           : u.recordType === 'MAX_SET_VOLUME'

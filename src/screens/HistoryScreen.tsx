@@ -6,6 +6,7 @@ import {
   calculateWorkoutVolume,
   formatSetSummary,
   formatWeight,
+  isTimedHoldExercise,
 } from '../domain/engines';
 import {
   ALL_CATEGORIES,
@@ -213,7 +214,11 @@ export const HistoryScreen: React.FC<Props> = ({ state, onEditWorkout, onDeleteW
                           >
                             <span className="text-slate-500">Set {s.setNumber}</span>
                             <span className="font-semibold">
-                              {formatSetSummary(s, we.loadTypeSnapshot)}
+                              {formatSetSummary(
+                                s,
+                                we.loadTypeSnapshot,
+                                isTimedHoldExercise(we.exerciseNameSnapshot)
+                              )}
                             </span>
                           </div>
                         ))}

@@ -10,6 +10,7 @@ import {
   dumbbellMultiplier,
   formatSetSummary,
   formatWeight,
+  isTimedHoldExercise,
 } from '../domain/engines';
 import {
   CATEGORY_META,
@@ -554,7 +555,15 @@ export function exportWorkoutsXlsx(
       } else {
         for (const s of we.sets) {
           const vol = calculateSetVolume(s, we.loadTypeSnapshot, mode).weightedVolumeKg;
-          s2.push([dt, CATEGORY_META[w.category].label, we.exerciseNameSnapshot, s.setNumber, formatSetSummary(s, we.loadTypeSnapshot), vol, s.notes || we.notes]);
+          s2.push([
+            dt,
+            CATEGORY_META[w.category].label,
+            we.exerciseNameSnapshot,
+            s.setNumber,
+            formatSetSummary(s, we.loadTypeSnapshot, isTimedHoldExercise(we.exerciseNameSnapshot)),
+            vol,
+            s.notes || we.notes,
+          ]);
         }
       }
     }
@@ -644,7 +653,11 @@ export function openPrintablePdfReport(
           const s =
             we.hasNoPerformanceRecord || we.sets.length === 0
               ? we.notes || 'No record'
-              : we.sets.map((set) => formatSetSummary(set, we.loadTypeSnapshot)).join(', ');
+              : we.sets
+                  .map((set) =>
+                    formatSetSummary(set, we.loadTypeSnapshot, isTimedHoldExercise(we.exerciseNameSnapshot))
+                  )
+                  .join(', ');
           return `<li><b>${escXml(we.exerciseNameSnapshot)}</b>: ${escXml(s)}</li>`;
         })
         .join('');

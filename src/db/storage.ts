@@ -40,7 +40,11 @@ function hydrateWithCatalogUpdates(stored: IronLogState): IronLogState {
   );
   const lowPullKey = `${normalizeExerciseName('Seated Cable Row (Low Pull / Lats)')}|PULL`;
   const legacyLowPullKey = `${normalizeExerciseName('Seated Cable Row (Lower Back)')}|PULL`;
-  const seatedRowKey = `${normalizeExerciseName('Seated Row')}|PULL`;
+  const syncedCatalogKeys = new Set([
+    `${normalizeExerciseName('Seated Row')}|PULL`,
+    `${normalizeExerciseName('Chest Press')}|PUSH`,
+    `${normalizeExerciseName('Barbell Bench Press')}|PUSH`,
+  ]);
   const hasNewLowPullAlready = stored.exercises.some(
     (e) => `${normalizeExerciseName(e.name)}|${e.category}` === lowPullKey
   );
@@ -61,8 +65,8 @@ function hydrateWithCatalogUpdates(stored: IronLogState): IronLogState {
         };
       }
     }
-    if (!ex.isCustom && key === seatedRowKey) {
-      const updated = baseByKey.get(seatedRowKey);
+    if (!ex.isCustom && syncedCatalogKeys.has(key)) {
+      const updated = baseByKey.get(key);
       if (updated) {
         return {
           ...ex,

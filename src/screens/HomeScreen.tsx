@@ -18,6 +18,7 @@ import {
   computeRecentImprovements,
   computeWeeklyMuscleAnatomy,
   formatWeight,
+  isTimedHoldExercise,
   mondayBoundsFor,
   resolveWorkoutCycle,
 } from '../domain/engines';
@@ -365,7 +366,9 @@ export const HomeScreen: React.FC<Props> = ({
                     </div>
                     <div className="text-sm font-bold text-amber-400 tabular-nums shrink-0">
                       {pr.recordType === 'MAX_REPS'
-                        ? `${Math.round(pr.value)} reps`
+                        ? isTimedHoldExercise(pr.exerciseNameSnapshot)
+                          ? `${Math.round(pr.value)}s`
+                          : `${Math.round(pr.value)} reps`
                         : `${formatWeight(pr.value)} kg`}
                     </div>
                   </div>

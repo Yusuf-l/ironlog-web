@@ -456,16 +456,19 @@ export function useIronLogStore() {
 
           let newSet: ExerciseSet;
           if (asDropSet) {
-            const baseW = lastCurr?.weightKg ?? matchingPrev?.weightKg ?? 20;
+            const isBw = we.loadTypeSnapshot === 'BODYWEIGHT';
+            const baseW = isBw
+              ? lastCurr?.additionalWeightKg ?? matchingPrev?.additionalWeightKg ?? 0
+              : lastCurr?.weightKg ?? matchingPrev?.weightKg ?? 20;
             const baseR = lastCurr?.reps ?? matchingPrev?.reps ?? 10;
-            const dropW = Math.max(2.5, baseW - 10);
+            const dropW = isBw ? Math.max(0, baseW - 10) : Math.max(2.5, baseW - 10);
             newSet = {
               id: newSetId,
               workoutExerciseId: weId,
               setNumber: nextNum,
               setType: 'DROP_SET',
-              weightKg: baseW,
-              additionalWeightKg: null,
+              weightKg: isBw ? null : baseW,
+              additionalWeightKg: isBw ? (baseW > 0 ? baseW : null) : null,
               reps: baseR,
               isApproximate: false,
               isCompleted: true,
@@ -583,7 +586,11 @@ export function useIronLogStore() {
                 ...we,
                 sets: we.sets.map((s) => {
                   if (s.id !== setId) return s;
-                  const clean = stages.length > 0 ? stages : [{ weightKg: s.weightKg, reps: s.reps }];
+                  const isBw = we.loadTypeSnapshot === 'BODYWEIGHT';
+                  const clean =
+                    stages.length > 0
+                      ? stages
+                      : [{ weightKg: isBw ? s.additionalWeightKg : s.weightKg, reps: s.reps }];
                   const first = clean[0];
                   const isDrop = clean.length > 1;
                   const nextStages: DropSetStage[] = isDrop
@@ -591,15 +598,20 @@ export function useIronLogStore() {
                         id: alloc(),
                         setId,
                         stageOrder: idx + 1,
-                        weightKg: st.weightKg,
+                        weightKg: isBw ? Math.max(0, st.weightKg ?? 0) : st.weightKg,
                         reps: st.reps,
                         isApproximate: false,
                       }))
                     : [];
                   return {
                     ...s,
-                    setType: isDrop ? 'DROP_SET' : 'NORMAL',
-                    weightKg: first.weightKg,
+                    setType: isDrop ? 'DROP_SET' : isBw ? 'BODYWEIGHT' : 'NORMAL',
+                    weightKg: isBw ? null : first.weightKg,
+                    additionalWeightKg: isBw
+                      ? first.weightKg !== null && first.weightKg > 0
+                        ? first.weightKg
+                        : null
+                      : s.additionalWeightKg,
                     reps: first.reps,
                     notes,
                     stages: nextStages,

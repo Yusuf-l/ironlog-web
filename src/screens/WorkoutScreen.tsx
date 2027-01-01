@@ -24,6 +24,7 @@ import {
   compareExercisePerformance,
   formatSetSummary,
   formatWeight,
+  isTimedHoldExercise,
   resolveWorkoutCycle,
 } from '../domain/engines';
 import { DropStageDraft } from '../store/useIronLogStore';
@@ -113,7 +114,12 @@ export const WorkoutScreen: React.FC<Props> = (props) => {
   const { state, activeWorkoutId, showLauncher } = props;
   const [prefill, setPrefill] = useState(true);
   const [pickerOpen, setPickerOpen] = useState(false);
-  const [dropModal, setDropModal] = useState<{ weId: number; set: ExerciseSet } | null>(null);
+  const [dropModal, setDropModal] = useState<{
+    weId: number;
+    set: ExerciseSet;
+    isBodyweight: boolean;
+    isTimed: boolean;
+  } | null>(null);
   const [planModalOpen, setPlanModalOpen] = useState(false);
   const [editingPlan, setEditingPlan] = useState<WorkoutPlan | null>(null);
   const [confirmDiscardId, setConfirmDiscardId] = useState<number | null>(null);
@@ -465,6 +471,7 @@ export const WorkoutScreen: React.FC<Props> = (props) => {
             state.settings.bodyweightKg
           );
           const isBw = we.loadTypeSnapshot === 'BODYWEIGHT';
+          const isTimed = isTimedHoldExercise(we.exerciseNameSnapshot);
           const isDb =
             we.equipmentSnapshot === 'DUMBBELL' ||
             we.loadTypeSnapshot === 'DUMBBELL_SINGLE' ||
@@ -658,7 +665,7 @@ export const WorkoutScreen: React.FC<Props> = (props) => {
                         >
                           {sc.weightDeltaKg ? `${sc.weightDeltaKg > 0 ? '+' : ''}${formatWeight(sc.weightDeltaKg)}kg ` : ''}
                           {sc.repsDelta !== null && sc.repsDelta !== 0
-                            ? `${sc.repsDelta > 0 ? '+' : ''}${sc.repsDelta}r`
+                            ? `${sc.repsDelta > 0 ? '+' : ''}${sc.repsDelta}${isTimed ? 's' : 'r'}`
                             : sc.direction === 'MAINTAINED'
                             ? '= same'
                             : ''}
@@ -683,7 +690,14 @@ export const WorkoutScreen: React.FC<Props> = (props) => {
                             </div>
                             <div className="flex items-center gap-1">
                               <button
-                                onClick={() => setDropModal({ weId: we.id, set: s })}
+                                onClick={() =>
+                                  setDropModal({
+                                    weId: we.id,
+                                    set: s,
+                                    isBodyweight: isBw || s.setType === 'BODYWEIGHT',
+                                    isTimed,
+                                  })
+                                }
                                 className="px-2.5 py-1 rounded-lg bg-amber-500/20 text-amber-200 text-xs font-semibold"
                               >
                                 Edit Stages
@@ -705,7 +719,7 @@ export const WorkoutScreen: React.FC<Props> = (props) => {
                             </div>
                           </div>
                           <div className="text-sm font-bold text-white tabular-nums">
-                            {formatSetSummary(s, we.loadTypeSnapshot)}
+                            {formatSetSummary(s, we.loadTypeSnapshot, isTimed)}
                           </div>
                         </div>
                       );
@@ -751,7 +765,14 @@ export const WorkoutScreen: React.FC<Props> = (props) => {
 
                           <div className="flex items-center gap-0.5">
                             <button
-                              onClick={() => setDropModal({ weId: we.id, set: s })}
+                              onClick={() =>
+                                setDropModal({
+                                  weId: we.id,
+                                  set: s,
+                                  isBodyweight: isBw || s.setType === 'BODYWEIGHT',
+                                  isTimed,
+                                })
+                              }
                               className="px-2 py-1 rounded-lg text-[11px] font-semibold text-amber-300/90 hover:bg-slate-800"
                               title="Convert to Drop Set"
                             >
@@ -829,7 +850,9 @@ export const WorkoutScreen: React.FC<Props> = (props) => {
                           </div>
 
                           <div>
-                            <div className="text-[10px] font-medium text-slate-400 mb-1">Reps</div>
+                            <div className="text-[10px] font-medium text-slate-400 mb-1">
+                              {isTimed ? 'Sec' : 'Reps'}
+                            </div>
                             <div className="flex items-center gap-1">
                               <button
                                 type="button"
@@ -839,14 +862,14 @@ export const WorkoutScreen: React.FC<Props> = (props) => {
                                   })
                                 }
                                 className="w-10 h-11 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 flex items-center justify-center text-white shrink-0"
-                                aria-label="Decrease reps"
+                                aria-label={isTimed ? 'Decrease seconds' : 'Decrease reps'}
                               >
                                 <Minus className="w-4 h-4" />
                               </button>
                               <input
                                 type="number"
                                 inputMode="numeric"
-                                placeholder="reps"
+                                placeholder={isTimed ? 'sec' : 'reps'}
                                 value={s.reps ?? ''}
                                 onChange={(e) =>
                                   props.onUpdateNormalSet(workout.id, we.id, s.id, {
@@ -945,6 +968,8 @@ export const WorkoutScreen: React.FC<Props> = (props) => {
       <DropSetModal
         set={dropModal?.set ?? null}
         weightIncrement={inc}
+        isBodyweight={dropModal?.isBodyweight ?? false}
+        isTimed={dropModal?.isTimed ?? false}
         onClose={() => setDropModal(null)}
         onSave={(stages, notes) => {
           if (dropModal) {

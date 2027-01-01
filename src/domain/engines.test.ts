@@ -9,7 +9,9 @@ import {
   parseBackupJson,
 } from '../data/backupExport';
 import { createInitialEmptyState } from '../db/storage';
+import { findCatalogSpec } from '../data/exerciseCatalog';
 import {
+  calculateBestSet1Rm,
   calculateEpley1Rm,
   calculateExerciseVolume,
   calculateSetVolume,
@@ -18,7 +20,10 @@ import {
   computeRecentImprovements,
   computeWeeklyMuscleAnatomy,
   countsBodyweightTowardVolume,
+  extractMaxWeight,
   formatSetSummary,
+  isTimedHoldExercise,
+  primaryWeight,
   resolveWorkoutCycle,
 } from './engines';
 import { ExerciseSet, Workout, WorkoutExercise, dateToEpochDay } from '../types/models';
@@ -343,5 +348,67 @@ describe('Workout Plan split exercise sorting', () => {
     expect(matchesSplitForPlan(bench, 'Göğüs & Triceps', 'PUSH')).toBe(true);
     expect(matchesSplitForPlan(pushdown, 'Göğüs & Triceps', 'PUSH')).toBe(true);
     expect(matchesSplitForPlan(row, 'Göğüs & Triceps', 'PUSH')).toBe(false);
+  });
+});
+
+describe('v1.5.10 Chest catalog, Timed Hold seconds, and BW Drop Sets', () => {
+  it('adds LOWER_CHEST to Chest Press & Barbell Bench Press and includes Smith Machine Decline Press', () => {
+    const chestPress = findCatalogSpec('Chest Press');
+    const benchPress = findCatalogSpec('Barbell Bench Press');
+    const smithDecline = findCatalogSpec('Smith Machine Decline Press');
+
+    expect(chestPress?.secondaryMuscles).toContain('LOWER_CHEST');
+    expect(benchPress?.secondaryMuscles).toContain('LOWER_CHEST');
+    expect(smithDecline?.equipment).toBe('SMITH_MACHINE');
+    expect(smithDecline?.primaryMuscles).toEqual(['LOWER_CHEST', 'MID_CHEST']);
+    expect(smithDecline?.secondaryMuscles).toEqual(['FRONT_DELTS', 'TRICEPS_LATERAL_MEDIAL']);
+  });
+
+  it('formats Hollow Body Hold & Plank exercises in seconds (s)', () => {
+    expect(isTimedHoldExercise('Hollow Body Hold')).toBe(true);
+    expect(isTimedHoldExercise('Side Plank')).toBe(true);
+    expect(isTimedHoldExercise('Pull-ups')).toBe(false);
+    expect(isTimedHoldExercise('Decline Crunch')).toBe(false);
+
+    const pureHold = makeSet({ setType: 'BODYWEIGHT', weightKg: null, additionalWeightKg: null, reps: 35 });
+    expect(formatSetSummary(pureHold, 'BODYWEIGHT', true)).toBe('BW × 35s');
+
+    const weightedHold = makeSet({ setType: 'BODYWEIGHT', weightKg: null, additionalWeightKg: 10, reps: 30 });
+    expect(formatSetSummary(weightedHold, 'BODYWEIGHT', true)).toBe('BW + 10 kg × 30s');
+  });
+
+  it('handles BODYWEIGHT + DROP_SET formatting, volume (v1.5.7 rule), max weight, primary weight, and 1RM', () => {
+    const bwDrop = makeSet({
+      setType: 'DROP_SET',
+      weightKg: null,
+      additionalWeightKg: 10,
+      reps: 8,
+      stages: [
+        { id: 1, setId: 1, stageOrder: 1, weightKg: 10, reps: 8, isApproximate: false },
+        { id: 2, setId: 1, stageOrder: 2, weightKg: 0, reps: 6, isApproximate: false },
+      ],
+    });
+
+    expect(formatSetSummary(bwDrop, 'BODYWEIGHT')).toBe('BW + 10 kg × 8 → BW × 6');
+    expect(formatSetSummary(bwDrop, 'BODYWEIGHT', true)).toBe('BW + 10 kg × 8s → BW × 6s');
+
+    // Pull-ups: (79 + 10)*8 + 79*6 = 712 + 474 = 1186 kg
+    const pullUps = makeWe({
+      exerciseNameSnapshot: 'Pull-ups',
+      loadTypeSnapshot: 'BODYWEIGHT',
+      sets: [bwDrop],
+    });
+    expect(calculateExerciseVolume(pullUps, 'SINGLE_AS_ENTERED', 79)).toBe(1186);
+
+    // Decline Crunch: only extra 10*8 = 80 kg; pure BW (0 kg) stage is NOT incomplete
+    const crunchRes = calculateSetVolume(bwDrop, 'BODYWEIGHT', 'SINGLE_AS_ENTERED', 79, false);
+    expect(crunchRes.weightedVolumeKg).toBe(80);
+    expect(crunchRes.bodyweightReps).toBe(14);
+    expect(crunchRes.hasIncompleteData).toBe(false);
+
+    // Stage-reading helpers
+    expect(extractMaxWeight(bwDrop, 'BODYWEIGHT')).toBe(10);
+    expect(primaryWeight(bwDrop, 'BODYWEIGHT')).toBe(10);
+    expect(calculateBestSet1Rm(bwDrop, 'BODYWEIGHT')).toBeCloseTo(10 * (1 + 8 / 30), 3);
   });
 });

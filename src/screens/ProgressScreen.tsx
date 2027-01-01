@@ -7,6 +7,7 @@ import {
   computeExerciseProgressCharts,
   computeWeeklyMuscleAnatomy,
   formatWeight,
+  isTimedHoldExercise,
   mondayBoundsFor,
 } from '../domain/engines';
 import {
@@ -221,7 +222,9 @@ export const ProgressScreen: React.FC<Props> = ({ state, initialTab = 'ANATOMY' 
                 </div>
                 <div className="text-base font-extrabold text-amber-400 tabular-nums shrink-0">
                   {pr.recordType === 'MAX_REPS'
-                    ? `${Math.round(pr.value)} reps`
+                    ? isTimedHoldExercise(pr.exerciseNameSnapshot)
+                      ? `${Math.round(pr.value)}s`
+                      : `${Math.round(pr.value)} reps`
                     : `${formatWeight(pr.value)} kg`}
                 </div>
               </div>

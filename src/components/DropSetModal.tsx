@@ -6,11 +6,20 @@ import { ExerciseSet } from '../types/models';
 interface Props {
   set: ExerciseSet | null;
   weightIncrement: number;
+  isBodyweight?: boolean;
+  isTimed?: boolean;
   onClose: () => void;
   onSave: (stages: DropStageDraft[], notes: string) => void;
 }
 
-export const DropSetModal: React.FC<Props> = ({ set, weightIncrement, onClose, onSave }) => {
+export const DropSetModal: React.FC<Props> = ({
+  set,
+  weightIncrement,
+  isBodyweight = false,
+  isTimed = false,
+  onClose,
+  onSave,
+}) => {
   const [stages, setStages] = useState<DropStageDraft[]>([]);
   const [notes, setNotes] = useState('');
 
@@ -20,8 +29,17 @@ export const DropSetModal: React.FC<Props> = ({ set, weightIncrement, onClose, o
       setStages(
         [...set.stages]
           .sort((a, b) => a.stageOrder - b.stageOrder)
-          .map((st) => ({ weightKg: st.weightKg, reps: st.reps }))
+          .map((st) => ({
+            weightKg: isBodyweight ? Math.max(0, st.weightKg ?? 0) : st.weightKg,
+            reps: st.reps,
+          }))
       );
+    } else if (isBodyweight) {
+      const base = Math.max(0, set.additionalWeightKg ?? 0);
+      setStages([
+        { weightKg: base, reps: set.reps ?? 10 },
+        { weightKg: Math.max(0, base - 10), reps: 8 },
+      ]);
     } else {
       const base = set.weightKg ?? 30;
       setStages([
@@ -30,7 +48,7 @@ export const DropSetModal: React.FC<Props> = ({ set, weightIncrement, onClose, o
       ]);
     }
     setNotes(set.notes ?? '');
-  }, [set]);
+  }, [set, isBodyweight]);
 
   if (!set) return null;
 
@@ -40,9 +58,10 @@ export const DropSetModal: React.FC<Props> = ({ set, weightIncrement, onClose, o
 
   const addStage = () => {
     const last = stages[stages.length - 1];
+    const lastW = last?.weightKg ?? (isBodyweight ? 0 : 20);
     setStages((prev) => [
       ...prev,
-      { weightKg: Math.max(0, (last?.weightKg ?? 20) - 5), reps: last?.reps ?? 8 },
+      { weightKg: Math.max(0, lastW - 5), reps: last?.reps ?? 8 },
     ]);
   };
 
@@ -85,7 +104,9 @@ export const DropSetModal: React.FC<Props> = ({ set, weightIncrement, onClose, o
 
               <div className="grid grid-cols-2 gap-2.5">
                 <div>
-                  <label className="text-[11px] text-slate-400 block mb-1">Weight (kg)</label>
+                  <label className="text-[11px] text-slate-400 block mb-1">
+                    {isBodyweight ? '+kg (0=BW)' : 'Weight (kg)'}
+                  </label>
                   <div className="flex items-center gap-1">
                     <button
                       type="button"
@@ -123,7 +144,9 @@ export const DropSetModal: React.FC<Props> = ({ set, weightIncrement, onClose, o
                 </div>
 
                 <div>
-                  <label className="text-[11px] text-slate-400 block mb-1">Reps</label>
+                  <label className="text-[11px] text-slate-400 block mb-1">
+                    {isTimed ? 'Sec' : 'Reps'}
+                  </label>
                   <div className="flex items-center gap-1">
                     <button
                       type="button"
@@ -179,7 +202,10 @@ export const DropSetModal: React.FC<Props> = ({ set, weightIncrement, onClose, o
 
           <button
             onClick={() => {
-              onSave(stages, notes);
+              const normalized = isBodyweight
+                ? stages.map((st) => ({ ...st, weightKg: Math.max(0, st.weightKg ?? 0) }))
+                : stages;
+              onSave(normalized, notes);
               onClose();
             }}
             className="w-full py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-sm"
