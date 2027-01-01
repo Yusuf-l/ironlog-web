@@ -3,6 +3,8 @@ import {
   ALL_TARGET_MUSCLES,
   AchievedPrAlert,
   AnatomyPeriodMode,
+  CardioDistanceUnit,
+  CardioSpeedUnit,
   DumbbellVolumeMode,
   ExerciseLoadType,
   ExerciseSet,
@@ -83,6 +85,40 @@ export function detectCardioType(
     return 'GENERAL_CARDIO';
   }
   return 'NONE';
+}
+
+export const KM_PER_MILE = 1.609344;
+
+export function fromKmh(kmh: number, unit: CardioSpeedUnit): number {
+  if (unit === 'MPH') return kmh / KM_PER_MILE;
+  if (unit === 'MS') return kmh / 3.6;
+  return kmh;
+}
+
+export function toKmh(value: number, unit: CardioSpeedUnit): number {
+  if (unit === 'MPH') return value * KM_PER_MILE;
+  if (unit === 'MS') return value * 3.6;
+  return value;
+}
+
+export function speedUnitLabel(unit: CardioSpeedUnit): string {
+  return unit === 'MPH' ? 'mph' : unit === 'MS' ? 'm/s' : 'km/h';
+}
+
+export function fromKm(km: number, unit: CardioDistanceUnit): number {
+  if (unit === 'M') return km * 1000;
+  if (unit === 'MI') return km / KM_PER_MILE;
+  return km;
+}
+
+export function toKm(value: number, unit: CardioDistanceUnit): number {
+  if (unit === 'M') return value / 1000;
+  if (unit === 'MI') return value * KM_PER_MILE;
+  return value;
+}
+
+export function distanceUnitLabel(unit: CardioDistanceUnit): string {
+  return unit === 'M' ? 'm' : unit === 'MI' ? 'mi' : 'km';
 }
 
 export function formatDuration(seconds: number | null | undefined): string {
@@ -274,7 +310,9 @@ export function formatSetSummary(
   set: ExerciseSet,
   loadType: ExerciseLoadType,
   isTimed = false,
-  cardioType: CardioExerciseType = 'NONE'
+  cardioType: CardioExerciseType = 'NONE',
+  speedUnit: CardioSpeedUnit = 'KMH',
+  distanceUnit: CardioDistanceUnit = 'KM'
 ): string {
   const hasCardioFields =
     (set.durationSeconds ?? null) !== null ||
@@ -293,13 +331,13 @@ export function formatSetSummary(
         parts.push(formatDuration(set.durationSeconds));
       }
       if (set.speedKmh !== null && set.speedKmh !== undefined && set.speedKmh > 0) {
-        parts.push(`${formatWeight(set.speedKmh)} km/h`);
+        parts.push(`${formatWeight(fromKmh(set.speedKmh, speedUnit))} ${speedUnitLabel(speedUnit)}`);
       }
       if (set.inclinePercent !== null && set.inclinePercent !== undefined && set.inclinePercent > 0) {
         parts.push(`${formatWeight(set.inclinePercent)}% incl`);
       }
       if (set.distanceKm !== null && set.distanceKm !== undefined && set.distanceKm > 0) {
-        parts.push(`${formatWeight(set.distanceKm)} km`);
+        parts.push(`${formatWeight(fromKm(set.distanceKm, distanceUnit))} ${distanceUnitLabel(distanceUnit)}`);
       }
       if (set.reps !== null && set.reps > 0) parts.push(`${set.reps} reps`);
     }
@@ -473,7 +511,9 @@ export function compareExercisePerformance(
   previousDateEpochDay: number | null,
   existingRecords: PersonalRecord[],
   mode: DumbbellVolumeMode = 'SINGLE_AS_ENTERED',
-  bodyweightKg: number | null = null
+  bodyweightKg: number | null = null,
+  speedUnit: CardioSpeedUnit = 'KMH',
+  distanceUnit: CardioDistanceUnit = 'KM'
 ): ExerciseComparison {
   const lt = current.loadTypeSnapshot;
   const prevLt = previous?.loadTypeSnapshot ?? lt;
@@ -487,7 +527,7 @@ export function compareExercisePerformance(
       ? []
       : previous.hasNoPerformanceRecord || prevSets.length === 0
       ? [`No performance record (${previous.notes || 'notes only'})`]
-      : prevSets.map((s) => formatSetSummary(s, prevLt, isTimed, cardioType));
+      : prevSets.map((s) => formatSetSummary(s, prevLt, isTimed, cardioType, speedUnit, distanceUnit));
 
   const setComparisons: SetComparison[] = currSets.map((cs, i) => {
     const ps = prevSets[i] ?? null;
@@ -515,7 +555,7 @@ export function compareExercisePerformance(
 
     return {
       setNumber: cs.setNumber,
-      previousSummary: ps ? formatSetSummary(ps, prevLt, isTimed, cardioType) : null,
+      previousSummary: ps ? formatSetSummary(ps, prevLt, isTimed, cardioType, speedUnit, distanceUnit) : null,
       weightDeltaKg: wDelta,
       repsDelta: rDelta,
       direction,

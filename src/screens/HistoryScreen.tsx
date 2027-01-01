@@ -219,7 +219,9 @@ export const HistoryScreen: React.FC<Props> = ({ state, onEditWorkout, onDeleteW
                                 s,
                                 we.loadTypeSnapshot,
                                 isTimedHoldExercise(we.exerciseNameSnapshot),
-                                detectCardioType(we.exerciseNameSnapshot, selected.category)
+                                detectCardioType(we.exerciseNameSnapshot, selected.category),
+                                state.settings.cardioSpeedUnit ?? 'KMH',
+                                state.settings.cardioDistanceUnit ?? 'KM'
                               )}
                             </span>
                           </div>

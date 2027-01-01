@@ -23,10 +23,16 @@ import {
   calculateExerciseVolume,
   compareExercisePerformance,
   detectCardioType,
+  distanceUnitLabel,
   formatSetSummary,
   formatWeight,
+  fromKm,
+  fromKmh,
   isTimedHoldExercise,
   resolveWorkoutCycle,
+  speedUnitLabel,
+  toKm,
+  toKmh,
 } from '../domain/engines';
 import { DropStageDraft } from '../store/useIronLogStore';
 import {
@@ -475,13 +481,17 @@ export const WorkoutScreen: React.FC<Props> = (props) => {
             workout.id
           );
           const existingPrs = state.personalRecords.filter((r) => r.exerciseId === we.exerciseId);
+          const speedUnit = state.settings.cardioSpeedUnit ?? 'KMH';
+          const distanceUnit = state.settings.cardioDistanceUnit ?? 'KM';
           const comp = compareExercisePerformance(
             we,
             prevRec?.exercise ?? null,
             prevRec?.workoutDateEpochDay ?? null,
             existingPrs,
             state.settings.dumbbellVolumeMode,
-            state.settings.bodyweightKg
+            state.settings.bodyweightKg,
+            speedUnit,
+            distanceUnit
           );
           const isBw = we.loadTypeSnapshot === 'BODYWEIGHT';
           const isTimed = isTimedHoldExercise(we.exerciseNameSnapshot);
@@ -692,6 +702,14 @@ export const WorkoutScreen: React.FC<Props> = (props) => {
                         s.durationSeconds !== null && s.durationSeconds !== undefined
                           ? Math.round((s.durationSeconds / 60) * 100) / 100
                           : '';
+                      const speedVal =
+                        s.speedKmh !== null && s.speedKmh !== undefined
+                          ? Math.round(fromKmh(s.speedKmh, speedUnit) * 100) / 100
+                          : '';
+                      const distVal =
+                        s.distanceKm !== null && s.distanceKm !== undefined
+                          ? Math.round(fromKm(s.distanceKm, distanceUnit) * 100) / 100
+                          : '';
                       return (
                         <div
                           key={s.id}
@@ -703,7 +721,7 @@ export const WorkoutScreen: React.FC<Props> = (props) => {
                                 {s.setNumber}
                               </span>
                               <span className="text-xs font-semibold text-slate-300 truncate tabular-nums">
-                                {formatSetSummary(s, we.loadTypeSnapshot, isTimed, cardioType)}
+                                {formatSetSummary(s, we.loadTypeSnapshot, isTimed, cardioType, speedUnit, distanceUnit)}
                               </span>
                             </div>
                             <div className="flex items-center gap-0.5 shrink-0">
@@ -837,16 +855,21 @@ export const WorkoutScreen: React.FC<Props> = (props) => {
                                 />
                               </div>
                               <div>
-                                <div className="text-[10px] font-medium text-slate-400 mb-1">Speed (km/h)</div>
+                                <div className="text-[10px] font-medium text-slate-400 mb-1">
+                                  Speed ({speedUnitLabel(speedUnit)})
+                                </div>
                                 <input
                                   type="number"
                                   step="0.5"
                                   inputMode="decimal"
-                                  placeholder="km/h"
-                                  value={s.speedKmh ?? ''}
+                                  placeholder={speedUnitLabel(speedUnit)}
+                                  value={speedVal}
                                   onChange={(e) =>
                                     props.onUpdateNormalSet(workout.id, we.id, s.id, {
-                                      speedKmh: e.target.value === '' ? null : Math.max(0, parseFloat(e.target.value)),
+                                      speedKmh:
+                                        e.target.value === ''
+                                          ? null
+                                          : toKmh(Math.max(0, parseFloat(e.target.value)), speedUnit),
                                     })
                                   }
                                   className="w-full h-11 rounded-xl bg-slate-900 border border-slate-700 text-center text-sm font-extrabold text-white tabular-nums focus:border-sky-500 focus:outline-none"
@@ -854,17 +877,21 @@ export const WorkoutScreen: React.FC<Props> = (props) => {
                               </div>
                               {cardioType === 'OUTDOOR_RUNNING' ? (
                                 <div>
-                                  <div className="text-[10px] font-medium text-slate-400 mb-1">Distance (km)</div>
+                                  <div className="text-[10px] font-medium text-slate-400 mb-1">
+                                    Distance ({distanceUnitLabel(distanceUnit)})
+                                  </div>
                                   <input
                                     type="number"
-                                    step="0.1"
+                                    step={distanceUnit === 'M' ? '100' : '0.1'}
                                     inputMode="decimal"
-                                    placeholder="km"
-                                    value={s.distanceKm ?? ''}
+                                    placeholder={distanceUnitLabel(distanceUnit)}
+                                    value={distVal}
                                     onChange={(e) =>
                                       props.onUpdateNormalSet(workout.id, we.id, s.id, {
                                         distanceKm:
-                                          e.target.value === '' ? null : Math.max(0, parseFloat(e.target.value)),
+                                          e.target.value === ''
+                                            ? null
+                                            : toKm(Math.max(0, parseFloat(e.target.value)), distanceUnit),
                                       })
                                     }
                                     className="w-full h-11 rounded-xl bg-slate-900 border border-slate-700 text-center text-sm font-extrabold text-white tabular-nums focus:border-sky-500 focus:outline-none"

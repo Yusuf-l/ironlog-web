@@ -18,6 +18,8 @@ export function createDefaultSettings(): UserSettings {
     lastBackupAtMillis: null,
     useAmoledBlack: false,
     appTheme: 'MIDNIGHT',
+    cardioSpeedUnit: 'KMH',
+    cardioDistanceUnit: 'KM',
   };
 }
 

@@ -61,6 +61,20 @@ export type AnatomyPeriodMode = 'WEEK' | 'DAYS_30' | 'UNTRAINED';
 export type MuscleHeatLevel = 'UNTOUCHED' | 'LIGHT' | 'MODERATE' | 'HIGH' | 'FULL_VOLUME';
 export type ImportConflictPolicy = 'SKIP_DUPLICATES' | 'UPDATE_MATCHING' | 'REPLACE_ALL';
 export type AppThemeId = 'MIDNIGHT' | 'AMOLED' | 'CRIMSON' | 'EMERALD' | 'LIGHT';
+export type CardioSpeedUnit = 'KMH' | 'MPH' | 'MS';
+export type CardioDistanceUnit = 'KM' | 'M' | 'MI';
+
+export const CARDIO_SPEED_UNITS: { id: CardioSpeedUnit; label: string }[] = [
+  { id: 'KMH', label: 'km/h' },
+  { id: 'MPH', label: 'mph' },
+  { id: 'MS', label: 'm/s' },
+];
+
+export const CARDIO_DISTANCE_UNITS: { id: CardioDistanceUnit; label: string }[] = [
+  { id: 'KM', label: 'km' },
+  { id: 'M', label: 'm' },
+  { id: 'MI', label: 'mi' },
+];
 
 export const APP_THEMES: { id: AppThemeId; label: string; desc: string; bg: string; accent: string }[] = [
   { id: 'MIDNIGHT', label: 'Midnight', desc: 'Dark slate & cyan', bg: '#0B0E14', accent: '#38BDF8' },
@@ -169,6 +183,8 @@ export interface UserSettings {
   lastBackupAtMillis: number | null;
   useAmoledBlack: boolean;
   appTheme?: AppThemeId;
+  cardioSpeedUnit?: CardioSpeedUnit;
+  cardioDistanceUnit?: CardioDistanceUnit;
 }
 
 export interface WorkoutPlan {

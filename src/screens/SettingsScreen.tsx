@@ -30,6 +30,8 @@ import {
   ALL_MUSCLE_GROUPS,
   ALL_TARGET_MUSCLES,
   APP_THEMES,
+  CARDIO_DISTANCE_UNITS,
+  CARDIO_SPEED_UNITS,
   CATEGORY_META,
   EQUIPMENT_LABEL,
   EquipmentType,
@@ -319,6 +321,66 @@ export const SettingsScreen: React.FC<Props> = ({
           </div>
         </div>
 
+        {/* Cardio Speed & Distance Units */}
+        <div className="pt-2 border-t border-slate-800 space-y-2.5">
+          <div>
+            <div className="text-xs font-semibold text-white">Cardio Units</div>
+            <div className="text-[11px] text-slate-400">
+              Choose speed and distance display units for Cardio sessions
+            </div>
+          </div>
+          <div className="space-y-1.5">
+            <div className="text-[11px] text-slate-400">Speed Unit</div>
+            <div className="grid grid-cols-3 gap-2">
+              {CARDIO_SPEED_UNITS.map((u) => {
+                const active = (state.settings.cardioSpeedUnit ?? 'KMH') === u.id;
+                return (
+                  <button
+                    key={u.id}
+                    type="button"
+                    onClick={() => {
+                      onUpdateSettings({ cardioSpeedUnit: u.id });
+                      onToast(`Speed unit: ${u.label}`);
+                    }}
+                    className={`py-2 rounded-xl text-xs font-bold border transition ${
+                      active
+                        ? 'bg-sky-500 text-slate-950 border-sky-400'
+                        : 'bg-slate-950 text-slate-300 border-slate-800 hover:border-slate-700'
+                    }`}
+                  >
+                    {u.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+          <div className="space-y-1.5">
+            <div className="text-[11px] text-slate-400">Distance Unit</div>
+            <div className="grid grid-cols-3 gap-2">
+              {CARDIO_DISTANCE_UNITS.map((u) => {
+                const active = (state.settings.cardioDistanceUnit ?? 'KM') === u.id;
+                return (
+                  <button
+                    key={u.id}
+                    type="button"
+                    onClick={() => {
+                      onUpdateSettings({ cardioDistanceUnit: u.id });
+                      onToast(`Distance unit: ${u.label}`);
+                    }}
+                    className={`py-2 rounded-xl text-xs font-bold border transition ${
+                      active
+                        ? 'bg-sky-500 text-slate-950 border-sky-400'
+                        : 'bg-slate-950 text-slate-300 border-slate-800 hover:border-slate-700'
+                    }`}
+                  >
+                    {u.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+
         {/* App Theme Switcher Menu */}
         <div className="pt-2 border-t border-slate-800">
           <div className="text-xs font-semibold text-white mb-1">App Theme</div>
@@ -483,7 +545,7 @@ export const SettingsScreen: React.FC<Props> = ({
 
       {/* App Footer */}
       <div className="text-center text-[11px] text-slate-500 pt-2">
-        IronLog PWA v1.6.0 · 100% Offline-First · Zero Cloud Tracking
+        IronLog PWA v1.6.1 · 100% Offline-First · Zero Cloud Tracking
       </div>
 
       {/* Restore Conflict Preview Modal */}

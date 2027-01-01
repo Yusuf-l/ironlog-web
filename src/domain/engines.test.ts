@@ -457,5 +457,27 @@ describe('v1.5.10 Chest catalog, Timed Hold seconds, and BW Drop Sets', () => {
     const pushW = makeWorkout({ id: 1, category: 'PUSH', dateEpochDay: 20000 });
     const cardioW = makeWorkout({ id: 2, category: 'CARDIO', dateEpochDay: 20001 });
     expect(resolveWorkoutCycle([pushW, cardioW]).nextRecommendedCategory).toBe('PULL');
+
+    // Configurable Cardio speed (km/h, mph, m/s) & distance (km, m, mi) units
+    const imperialRun = makeSet({
+      weightKg: null,
+      reps: null,
+      durationSeconds: 30 * 60,
+      speedKmh: 16.09344, // exact 10 mph
+      distanceKm: 1.609344, // exact 1 mi
+    });
+    expect(formatSetSummary(imperialRun, 'BODYWEIGHT', false, 'OUTDOOR_RUNNING', 'MPH', 'MI')).toBe(
+      '30 min · 10 mph · 1 mi'
+    );
+    const msRun = makeSet({
+      weightKg: null,
+      reps: null,
+      durationSeconds: 10 * 60,
+      speedKmh: 10.8, // exact 3 m/s
+      distanceKm: 1.8, // exact 1800 m
+    });
+    expect(formatSetSummary(msRun, 'BODYWEIGHT', false, 'OUTDOOR_RUNNING', 'MS', 'M')).toBe(
+      '10 min · 3 m/s · 1800 m'
+    );
   });
 });
